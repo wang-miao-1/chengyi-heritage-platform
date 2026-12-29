@@ -82,20 +82,26 @@ public class DemoDataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         for (DemoAccounts.Seed seed : DemoAccounts.SEEDS) {
-            Long exists = userMapper.selectCount(
-                    Wrappers.<User>lambdaQuery().eq(User::getPhone, seed.phone()));
-            if (exists != null && exists > 0) {
-                continue;
+            User exist = userMapper.selectOne(
+                    Wrappers.<User>lambdaQuery().eq(User::getPhone, seed.phone()).last("LIMIT 1"));
+            if (exist == null) {
+                User user = new User();
+                user.setPhone(seed.phone());
+                user.setPassword(passwordEncoder.encode(seed.password()));
+                user.setNickname(seed.nickname());
+                user.setRole(seed.role());
+                user.setStatus("ACTIVE");
+                userMapper.insert(user);
+                log.info("已创建演示账号 {}（{}）", seed.phone(), seed.role());
             }
-            User user = new User();
-            user.setPhone(seed.phone());
-            user.setPassword(passwordEncoder.encode(seed.password()));
-            user.setNickname(seed.nickname());
-            user.setRole(seed.role());
-            user.setStatus("ACTIVE");
-            userMapper.insert(user);
-            log.info("已创建演示账号 {}（{}）；demo profile 禁止用于生产环境", seed.phone(), seed.role());
+            else {
+                // 密码每次启动重新生成，需同步到已存在的账号，保证登录页拿到的密码可用
+                exist.setPassword(passwordEncoder.encode(seed.password()));
+                userMapper.updateById(exist);
+            }
         }
+        DemoAccounts.SEEDS.forEach(seed ->
+                log.info("演示账号 {} / {} （{}）；demo profile 禁止用于生产环境", seed.phone(), seed.password(), seed.role()));
 
         // 演示课程（MASTER 账号创建的剪纸入门课）
         Long courseCount = courseMapper.selectCount(null);

@@ -1,6 +1,7 @@
 # 仅用于本地演示：spring.profiles.active=demo
 jwt:
-  secret: demo-only-not-for-production-chengyi-jwt-secret
+  # 演示环境不写死密钥：未提供 JWT_SECRET 时每次启动随机生成，重启后旧令牌自动失效
+  secret: ${JWT_SECRET:${random.uuid}${random.uuid}}
 
 app:
   ai:

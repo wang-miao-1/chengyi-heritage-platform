@@ -41,6 +41,7 @@ dump.rdb
 *.iml
 .DS_Store
 Thumbs.db
+NUL
 
 # ---------- 数据库本地覆盖配置 ----------
 承艺-backend/src/main/resources/application-local.yml

@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<!--
+  承艺 · AI非遗数字传承平台 —— 高保真设计稿（水墨雅致型）
+  本文件为设计稿原型：包含【首页 / 非遗档案 / AI工坊】三个视图，用页内 hash 路由切换。
+  用途：给老板确认视觉方向；也是 Vue3 前端起步的视觉参考。
+  运行：本地直接浏览器打开即可，图片依赖同目录 assets/。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>承艺 · 设计稿</title>
+<!-- 内联 favicon：一个朱砂印章方块，内刻"承"字，呼应品牌印章元素 -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' fill='%23A64B3C'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='%23F6F3EC' font-family='serif'%3E%E6%89%BF%3C/text%3E%3C/svg%3E">
+<!-- 字体：标题用衬线宋体（书卷气），正文用无衬线，走自托管镜像，两套都带系统回退 -->
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+/* ===== 1. 设计 Token（水墨雅致） =====
+   宣纸底 + 墨色文字 + 黛青主色 + 朱砂印章点缀，建立全站一致的色彩/字体/间距体系 */
+:root{
+  --bg:#F6F3EC;        /* 宣纸底 */
+  --bg-2:#EFEAE0;      /* 次级宣纸 */
+  --paper:#FCFAF5;     /* 卡片纸面 */
+  --ink:#26221C;       /* 主墨色文字 */
+  --ink-2:#4A443B;     /* 次级墨色 */
+  --dai:#3F5560;       /* 黛青主色 */
+  --dai-soft:#6E7E87;  /* 黛青浅 */
+  --cinnabar:#A64B3C;  /* 朱砂/印章 */
+  --line:#DDD4C4;      /* 细线 */
+  --line-2:#ECE5D8;    /* 更浅分隔线 */
+  --radius:2px;        /* 国风取极小的圆角，贴近水墨硬边 */
+  --serif:"Noto Serif SC",serif;      /* 标题衬线 */
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif; /* 正文无衬线 */
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;line-height:1.75;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+
+/* 通用容器：居中限宽，左右留白 */
+.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+
+/* 区段标题：细线 + 衬线大字，左侧附竖排小标 */
+.section-head{margin:56px 0 26px;display:flex;align-items:baseline;gap:14px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.section-head h2{font-family:var(--serif);font-size:30px;font-weight:700;letter-spacing:2px}
+.section-head .en{font-size:12px;letter-spacing:4px;color:var(--dai-soft)}
+
+/* ===== 2. 顶部导航 ===== */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(246,243,236,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;gap:26px;height:64px}
+.logo{font-family:var(--serif);font-size:24px;font-weight:900;letter-spacing:6px;color:var(--ink)}
+.logo b{color:var(--cinnabar);font-weight:900}
+.nav{display:flex;gap:22px;margin-left:8px}
+.nav a{font-size:15px;letter-spacing:2px;color:var(--ink-2);padding:6px 2px;border-bottom:2px solid transparent;transition:.2s}
+.nav a:hover{color:var(--dai);border-color:var(--dai)}
+.nav a.on{color:var(--dai);border-color:var(--dai)}
+.topbar .login{margin-left:auto;display:flex;align-items:center;gap:14px}
+.topbar .login .link{font-size:14px;color:var(--ink-2)}
+.btn{padding:8px 18px;font-size:14px;letter-spacing:1px;cursor:pointer;border:none;border-radius:var(--radius);transition:.2s}
+.btn-ghost{background:transparent;border:1px solid var(--dai);color:var(--dai)}
+.btn-ghost:hover{background:var(--dai);color:#F6F3EC}
+.btn-solid{background:var(--dai);color:#F6F3EC}
+.btn-solid:hover{background:var(--ink)}
+.btn-cinnabar{background:var(--cinnabar);color:#F6F3EC}
+.btn-cinnabar:hover{background:var(--ink)}
+
+/* ===== 3. 首页 Hero ===== */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+/* 水墨晕染背景：多重心形渐变的淡墨，模拟宣纸上的晕染 */
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(42% 46% at 82% 18%,rgba(63,85,96,.14),transparent 70%),
+             radial-gradient(38% 40% at 12% 80%,rgba(166,75,60,.10),transparent 70%),
+             radial-gradient(30% 30% at 60% 90%,rgba(63,85,96,.10),transparent 70%)}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding-top:76px;padding-bottom:76px}
+.hero-copy h1{font-family:var(--serif);font-size:56px;font-weight:900;letter-spacing:8px;line-height:1.2}
+.hero-copy h1 .seal{display:inline-block;width:54px;height:54px;margin-left:12px;background:var(--cinnabar);color:#F6F3EC;font-size:30px;text-align:center;line-height:54px;border-radius:2px;vertical-align:middle}
+.hero-copy .sub{margin-top:22px;font-size:17px;color:var(--ink-2);max-width:480px}
+.hero-copy .ai-tag{margin-top:18px;font-size:13px;color:var(--dai-soft);letter-spacing:2px}
+.hero-copy .actions{margin-top:30px;display:flex;gap:16px}
+.hero-art{position:relative}
+/* 主图相框：细边 + 朱砂章 + 竖排题字，营造装裱感 */
+.hero-art .frame{border:1px solid var(--line);background:var(--paper);padding:14px;box-shadow:0 14px 40px rgba(38,34,28,.08)}
+.hero-art .frame img{width:100%;height:360px;object-fit:cover;filter:sepia(.06)}
+.hero-art .cap{position:absolute;left:-8px;top:-8px;background:var(--cinnabar);color:#F6F3EC;font-size:12px;letter-spacing:2px;padding:6px 12px}
+.hero-art .vert{position:absolute;right:-20px;bottom:24px;writing-mode:vertical-rl;font-family:var(--serif);letter-spacing:6px;color:var(--dai-soft);font-size:14px}
+
+/* 首页精选技艺：两列卡片 */
+.crafts{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.craft{border:1px solid var(--line);background:var(--paper);overflow:hidden;transition:.25s}
+.craft:hover{transform:translateY(-4px);box-shadow:0 16px 40px rgba(38,34,28,.08)}
+.craft img{width:100%;height:220px;object-fit:cover}
+.craft .body{padding:20px 22px 22px}
+.craft h3{font-family:var(--serif);font-size:20px;letter-spacing:1px}
+.craft .tag{display:inline-block;margin-top:8px;font-size:12px;color:var(--cinnabar);border:1px solid var(--cinnabar);padding:2px 10px;border-radius:999px;letter-spacing:2px}
+.craft p{margin-top:10px;font-size:14px;color:var(--ink-2)}
+
+/* AI 工坊亮点：四个功能卡，横向排 */
+.ais{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.ai-card{border:1px solid var(--line);background:var(--paper);padding:22px 20px;text-align:center;transition:.2s;cursor:pointer}
+.ai-card:hover{border-color:var(--dai);transform:translateY(-3px)}
+.ai-card .num{font-family:var(--serif);font-size:28px;color:var(--cinnabar);font-weight:700}
+.ai-card h4{margin-top:10px;font-size:17px;letter-spacing:1px}
+.ai-card p{margin-top:8px;font-size:13px;color:var(--ink-2)}
+
+/* ===== 4. 通用页头（档案 / AI工坊共用） ===== */
+.pagehead{padding:64px 0 20px;border-bottom:1px solid var(--line)}
+.pagehead h1{font-family:var(--serif);font-size:40px;font-weight:700;letter-spacing:4px}
+.pagehead p{margin-top:10px;color:var(--ink-2);max-width:560px}
+
+/* 筛选 tabs：档案分类 */
+.tabs{display:flex;gap:10px;margin:30px 0 22px;flex-wrap:wrap}
+.tab{padding:8px 22px;font-size:14px;letter-spacing:2px;cursor:pointer;border:1px solid var(--line);background:var(--paper);color:var(--ink-2);border-radius:2px}
+.tab.on{background:var(--dai);color:#F6F3EC;border-color:var(--dai)}
+
+/* 档案卡片网格 */
+.archives{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding-bottom:70px}
+.card{border:1px solid var(--line);background:var(--paper);overflow:hidden;cursor:pointer;transition:.2s}
+.card:hover{box-shadow:0 14px 34px rgba(38,34,28,.08);transform:translateY(-3px)}
+.card img{width:100%;height:200px;object-fit:cover}
+.card .body{padding:18px 20px 20px}
+.card .row{display:flex;align-items:center;gap:10px}
+.card h3{font-family:var(--serif);font-size:18px;letter-spacing:1px}
+.card .cls{font-size:12px;color:var(--cinnabar);border:1px solid var(--cinnabar);padding:1px 8px;border-radius:999px}
+.card p{margin-top:8px;font-size:13px;color:var(--ink-2)}
+.card .meta{margin-top:10px;font-size:12px;color:var(--dai-soft);letter-spacing:1px}
+
+/* ===== 5. AI 工坊视图 ===== */
+.ai-demo{border:1px solid var(--line);background:var(--paper);margin:30px 0;padding:26px 28px}
+.ai-demo h3{font-family:var(--serif);font-size:22px;letter-spacing:2px;display:flex;align-items:center;gap:12px}
+.ai-demo h3 .no{color:var(--cinnabar);font-size:15px;border:1px solid var(--cinnabar);padding:2px 10px}
+.ai-demo .desc{margin-top:8px;font-size:14px;color:var(--ink-2)}
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:22px}
+.drop{border:1px dashed var(--dai-soft);background:var(--bg);padding:40px 20px;text-align:center;color:var(--dai-soft);font-size:14px;letter-spacing:1px;cursor:pointer}
+.drop:hover{border-color:var(--dai);color:var(--dai)}
+.drop b{display:block;font-family:var(--serif);font-size:20px;color:var(--ink);margin-bottom:6px}
+.pane h4{font-size:14px;letter-spacing:2px;color:var(--dai);margin-bottom:12px}
+.score{margin-top:14px}
+.score .lab{font-size:13px;color:var(--ink-2)}
+.score .bar{height:8px;background:var(--line-2);margin-top:6px;border-radius:999px;overflow:hidden}
+.score .fill{height:100%;background:var(--cinnabar)}
+.adv{margin-top:16px;border-left:3px solid var(--cinnabar);padding:8px 16px;background:var(--bg);font-size:14px;color:var(--ink-2)}
+.steps{margin-top:16px}
+.steps li{list-style:none;display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line-2);font-size:14px;color:var(--ink-2)}
+.steps li .dot{flex:none;width:22px;height:22px;border:1px solid var(--dai);color:var(--dai);border-radius:50%;text-align:center;line-height:20px;font-size:12px}
+
+/* ===== 6. 页脚 ===== */
+.footer{border-top:1px solid var(--line);background:var(--bg-2);padding:38px 0;margin-top:40px}
+.footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+.footer .logo{font-size:20px}
+.footer p{font-size:13px;color:var(--ink-2)}
+
+/* toast 提示：交互反馈 */
+#toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:var(--ink);color:#F6F3EC;padding:10px 22px;font-size:14px;letter-spacing:1px;opacity:0;transition:.3s;pointer-events:none;z-index:99}
+#toast.show{opacity:1}
+
+/* 视图切换 */
+.view{display:none}
+.view.on{display:block}
+
+/* ===== 7. 响应式（窄屏优先已做，桌面扩展） ===== */
+@media(max-width:900px){
+  .hero .wrap{grid-template-columns:1fr;padding-top:48px;padding-bottom:56px}
+  .crafts,.archives{grid-template-columns:1fr 1fr}
+  .ais{grid-template-columns:1fr 1fr}
+  .demo-grid{grid-template-columns:1fr}
+  .nav{gap:12px}
+  .nav a{font-size:13px}
+}
+@media(max-width:560px){
+  .crafts,.archives{grid-template-columns:1fr}
+  .ais{grid-template-columns:1fr}
+  .hero-copy h1{font-size:40px}
+  .topbar .wrap{flex-wrap:wrap;height:auto;padding:10px 16px;gap:10px}
+  .topbar .login{margin-left:0}
+}
+
+/* ===== 8. 全站搜索 ===== */
+.searchbar{display:flex;gap:12px;margin:30px 0}
+.searchbar input{flex:1;padding:12px 18px;border:1px solid var(--line);background:var(--paper);font-size:16px;color:var(--ink);border-radius:2px;outline:none}
+.searchbar input:focus{border-color:var(--dai)}
+.search-result{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding-bottom:70px}
+
+/* ===== 9. 登录 / 注册 ===== */
+.auth-wrap{max-width:420px;margin:44px auto 80px;border:1px solid var(--line);background:var(--paper);padding:34px 34px 40px}
+.auth-tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:26px}
+.auth-tabs .atab{flex:1;text-align:center;padding:12px;cursor:pointer;color:var(--ink-2);letter-spacing:2px;border-bottom:2px solid transparent}
+.auth-tabs .atab.on{color:var(--dai);border-color:var(--dai)}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:13px;color:var(--ink-2);margin-bottom:6px;letter-spacing:1px}
+.field input{width:100%;padding:11px 14px;border:1px solid var(--line);background:var(--bg);font-size:16px;color:var(--ink);border-radius:2px;outline:none}
+.field input:focus{border-color:var(--dai)}
+.auth-wrap .btn{width:100%;padding:12px}
+.hint{margin-top:16px;font-size:13px;color:var(--dai-soft);text-align:center}
+
+/* ===== 10. 用户中心 ===== */
+.user-layout{display:grid;grid-template-columns:210px 1fr;gap:30px;padding-bottom:70px}
+.user-side{border:1px solid var(--line);background:var(--paper);padding:26px 18px;align-self:start}
+.user-side .u{margin-bottom:22px;text-align:center}
+.user-side .avatar{width:64px;height:64px;border-radius:50%;background:var(--dai);color:#F6F3EC;line-height:64px;font-size:26px;font-family:var(--serif);margin:0 auto 8px}
+.user-side .uname{font-family:var(--serif);font-size:16px}
+.user-side .role{font-size:12px;color:var(--dai-soft);margin-top:2px}
+.user-side nav a{display:block;padding:11px 14px;color:var(--ink-2);font-size:14px;letter-spacing:1px;cursor:pointer;border-left:2px solid transparent}
+.user-side nav a.on,.user-side nav a:hover{color:var(--dai);border-color:var(--dai);background:var(--bg)}
+.user-panel{min-height:300px}
+.panel-title{font-family:var(--serif);font-size:22px;letter-spacing:2px;margin-bottom:18px}
+.mini-card{border:1px solid var(--line);background:var(--paper);padding:16px 18px;display:flex;gap:16px;align-items:center;margin-bottom:12px}
+.mini-card img{width:96px;height:70px;object-fit:cover}
+.mini-card .mc-body{flex:1}
+.mini-card h4{font-family:var(--serif);font-size:16px}
+.mini-card p{font-size:13px;color:var(--ink-2);margin-top:4px}
+.mini-card .act{font-size:13px;color:var(--cinnabar);cursor:pointer;white-space:nowrap}
+
+/* ===== 11. 在线学习 ===== */
+.lesson-filter{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.lessons{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding-bottom:70px}
+.lesson{border:1px solid var(--line);background:var(--paper);overflow:hidden;cursor:pointer}
+.lesson img{width:100%;height:160px;object-fit:cover}
+.lesson .body{padding:16px 18px}
+.lesson h4{font-family:var(--serif);font-size:17px}
+.lesson .meta{margin-top:8px;font-size:13px;color:var(--dai-soft)}
+.lesson .stat{margin-top:10px;font-size:12px;color:var(--cinnabar)}
+.player{border:1px solid var(--line);background:var(--paper);padding:18px;margin:26px 0}
+.player .screen{height:260px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--dai-soft);letter-spacing:2px;border:1px dashed var(--line-2)}
+.path-map{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.path-node{flex:1;min-width:110px;text-align:center;border:1px solid var(--line);background:var(--bg);padding:12px 8px;font-size:13px;color:var(--ink-2)}
+.path-node.done{border-color:var(--dai);color:var(--dai)}
+
+/* ===== 12. 数字展厅 ===== */
+.gallery-filter{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.masonry{columns:3;column-gap:20px;padding-bottom:70px}
+.wk{break-inside:avoid;margin-bottom:20px;border:1px solid var(--line);background:var(--paper);overflow:hidden;cursor:pointer}
+.wk img{width:100%}
+.wk .body{padding:14px 16px}
+.wk h4{font-family:var(--serif);font-size:16px}
+.wk .tag{font-size:12px;color:var(--cinnabar);margin-top:4px}
+.wk p{font-size:13px;color:var(--ink-2);margin-top:6px}
+
+/* ===== 13. 响应式补丁（新增视图） ===== */
+@media(max-width:900px){
+  .user-layout{grid-template-columns:1fr}
+  .lessons,.search-result{grid-template-columns:1fr 1fr}
+  .masonry{columns:2}
+  .stat-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:560px){
+  .lessons,.search-result{grid-template-columns:1fr}
+  .masonry{columns:1}
+  .stat-grid{grid-template-columns:1fr}
+}
+
+/* ===== 14. 社区 ===== */
+.feed{max-width:720px;margin:0 auto;padding-bottom:70px}
+.post{border:1px solid var(--line);background:var(--paper);padding:20px 22px;margin-bottom:18px}
+.post .ph{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.post .av{width:40px;height:40px;border-radius:50%;background:var(--dai);color:#F6F3EC;line-height:40px;text-align:center;font-family:var(--serif)}
+.post .nm{font-size:14px;font-family:var(--serif)}
+.post .tm{font-size:12px;color:var(--dai-soft)}
+.post p{font-size:14px;color:var(--ink-2)}
+.post img{margin-top:14px;width:100%;max-height:320px;object-fit:cover}
+.post .tags{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.post .tags span{font-size:12px;color:var(--cinnabar);border:1px solid var(--line);padding:2px 10px;border-radius:999px}
+.post .acts{margin-top:14px;font-size:13px;color:var(--dai-soft);display:flex;gap:22px}
+.post .acts span{cursor:pointer}
+
+/* ===== 15. 传承人工作室 ===== */
+.master-hero{display:grid;grid-template-columns:1fr 1.2fr;gap:30px;border:1px solid var(--line);background:var(--paper);padding:28px;margin:30px 0}
+.master-hero .mav{width:100%;height:260px;object-fit:cover;border:1px solid var(--line)}
+.master-hero h3{font-family:var(--serif);font-size:24px;letter-spacing:2px}
+.master-hero .intro{margin-top:10px;font-size:14px;color:var(--ink-2)}
+.master-hero .acts{margin-top:20px;display:flex;gap:14px;flex-wrap:wrap}
+.master-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+
+/* ===== 16. 线下预约 ===== */
+.book-form{max-width:520px;border:1px solid var(--line);background:var(--paper);padding:28px 30px;margin:30px auto 70px}
+.book-form h3{font-family:var(--serif);font-size:22px;letter-spacing:2px;margin-bottom:18px}
+
+/* ===== 17. 404 页 ===== */
+.notfound{text-align:center;padding:120px 0;border-top:1px solid var(--line)}
+.notfound .big{font-family:var(--serif);font-size:120px;font-weight:900;color:var(--dai)}
+.notfound p{color:var(--ink-2);margin-top:10px}
+.notfound .btn{margin-top:30px}
+
+/* ===== 18. 后台管理（独立简洁布局） ===== */
+.admin-head{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:20px}
+.admin-head .t{font-family:var(--serif);font-size:20px;letter-spacing:2px}
+.admin-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.admin-nav .an{padding:8px 16px;font-size:13px;cursor:pointer;border:1px solid var(--line);color:var(--ink-2);background:var(--paper);border-radius:2px}
+.admin-nav .an.on{background:var(--dai);color:#F6F3EC;border-color:var(--dai)}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat{border:1px solid var(--line);background:var(--paper);padding:18px}
+.stat .v{font-family:var(--serif);font-size:30px;color:var(--dai)}
+.stat .k{font-size:13px;color:var(--ink-2);margin-top:4px}
+.tbl{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line)}
+.tbl th,.tbl td{padding:12px 14px;text-align:left;font-size:13px;border-bottom:1px solid var(--line-2)}
+.tbl th{background:var(--bg);letter-spacing:1px;color:var(--ink-2)}
+.status{font-size:12px;padding:2px 10px;border-radius:999px}
+.status.ok{background:rgba(63,85,96,.12);color:var(--dai)}
+.status.warn{background:rgba(166,75,60,.12);color:var(--cinnabar)}
+@media(max-width:900px){.master-hero{grid-template-columns:1fr}.stat-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.stat-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<!-- ===== 顶部导航 ===== -->
+<header class="topbar">
+  <div class="wrap">
+    <!-- Logo：承艺二字，字间距大，承字左半用朱砂（logo b 高亮） -->
+    <a class="logo" href="#/home"><b>承</b>艺</a>
+    <!-- 主导航：hash 路由切换视图 -->
+    <nav class="nav">
+      <a href="#/home" data-nav="home" class="on">首页</a>
+      <a href="#/archive" data-nav="archive">非遗档案</a>
+      <a href="#/ai" data-nav="ai">AI工坊</a>
+      <a href="#/learn" data-nav="learn">在线学习</a>
+      <a href="#/gallery" data-nav="gallery">数字展厅</a>
+      <a href="#/user" data-nav="user">我的</a>
+    </nav>
+    <!-- 登录区：搜索、登录入口与注册按钮 -->
+    <div class="login">
+      <a class="link" href="#/search">搜索</a>
+      <a class="link" href="#/login">登录</a>
+      <button class="btn btn-solid" data-goto="login">注册</button>
+    </div>
+  </div>
+</header>
+
+<!-- ===== 视图 1：首页 ===== -->
+<section class="view on" id="view-home">
+  <!-- Hero：品牌大标题 + 装裱工艺主图 + 水墨晕染 -->
+  <div class="hero">
+    <div class="wrap">
+      <div class="hero-copy">
+        <h1>承<span class="seal">艺</span></h1>
+        <p class="sub">以 AI 为引，传非遗之艺。剪纸与刺绣，从零到入门，AI 像老师傅一样，看你作品、拆你动作，手把手带你学。</p>
+        <p class="ai-tag">AI 识艺 · AI 拆招 · AI 点评 · AI 生纹</p>
+        <div class="actions">
+          <button class="btn btn-solid" data-goto="archive">浏览非遗档案</button>
+          <button class="btn btn-ghost" data-goto="ai">进入 AI 工坊</button>
+        </div>
+      </div>
+      <!-- 主图相框：水墨红梅刺绣，装裱感，附竖排题字 -->
+      <div class="hero-art">
+        <div class="frame">
+          <img src="assets/cixiu-ximei.jpg" alt="苏绣 水墨红梅刺绣作品">
+        </div>
+        <div class="cap">匠心之艺</div>
+        <div class="vert">传 承 千 年 手 艺</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- 精选技艺：剪纸、刺绣两门打样技艺 -->
+    <div class="section-head"><h2>精选技艺</h2><span class="en">CRAFT</span></div>
+    <div class="crafts">
+      <a class="craft" href="javascript:;" data-toast>
+        <img src="assets/jianzhi-baidie.jpg" alt="剪纸 百蝶图">
+        <div class="body">
+          <h3>剪纸</h3>
+          <span class="tag">镂空成纹 · 以纸传情</span>
+          <p>一剪一纸，千百年来在民间流传的镂空艺术。从窗花到点彩，AI 带你一步步学会剪刻。</p>
+        </div>
+      </a>
+      <a class="craft" href="javascript:;" data-toast>
+        <img src="assets/cixiu-ximei.jpg" alt="刺绣 水墨红梅">
+        <div class="body">
+          <h3>刺绣</h3>
+          <span class="tag">针走丝线 · 绣出山水</span>
+          <p>以针为笔、以线为墨，绣出花鸟与山水。AI 拆解动作，教你每一针的走法。</p>
+        </div>
+      </a>
+    </div>
+
+    <!-- AI 工坊亮点：四功能入口 -->
+    <div class="section-head"><h2>AI 智能工坊</h2><span class="en">AI STUDIO</span></div>
+    <div class="ais">
+      <a class="ai-card" data-goto="ai">
+        <div class="num">识</div><h4>AI 识艺</h4><p>上传作品，识别工艺与材质</p>
+      </a>
+      <a class="ai-card" data-goto="ai">
+        <div class="num">拆</div><h4>AI 拆招</h4><p>传动作视频，分步拆解讲解</p>
+      </a>
+      <a class="ai-card" data-goto="ai">
+        <div class="num">评</div><h4>AI 点评</h4><p>练习作品对比标准，给分建议</p>
+      </a>
+      <a class="ai-card" data-goto="ai">
+        <div class="num">生</div><h4>AI 生纹</h4><p>输入灵感，生成新纹样图案</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图 2：非遗档案 ===== -->
+<section class="view" id="view-archive">
+  <div class="wrap">
+    <div class="pagehead">
+      <h1>非遗档案</h1>
+      <p>剪纸与刺绣的数字档案：历史背景、工序时间轴、工具材料与图集。打样期先呈现两门技艺。</p>
+    </div>
+    <!-- 分类筛选：剪纸 / 刺绣 tabs -->
+    <div class="tabs" id="archive-tabs">
+      <span class="tab on" data-filter="all">全部</span>
+      <span class="tab" data-filter="剪纸">剪纸</span>
+      <span class="tab" data-filter="刺绣">刺绣</span>
+    </div>
+    <!-- 档案卡片：图片 src 静态写在 HTML（发布链路只认 src 属性，不能走 JS 渲染） -->
+    <div class="archives" id="archive-grid">
+      <a class="card" data-cls="剪纸" href="javascript:;" data-toast>
+        <img src="assets/jianzhi-baidie.jpg" alt="北方窗花剪纸">
+        <div class="body"><div class="row"><h3>北方窗花剪纸</h3><span class="cls">剪纸</span></div>
+        <p>镂空成纹，以纸传情，民俗节庆中的吉祥符号。</p><div class="meta">工序 8 步 · 难度 入门</div></div>
+      </a>
+      <a class="card" data-cls="剪纸" href="javascript:;" data-toast>
+        <img src="assets/jianzhi-laohu.jpg" alt="蔚县点彩剪纸">
+        <div class="body"><div class="row"><h3>蔚县点彩剪纸</h3><span class="cls">剪纸</span></div>
+        <p>以刻代剪、点染上色，色彩明丽，独树一帜。</p><div class="meta">工序 12 步 · 难度 进阶</div></div>
+      </a>
+      <a class="card" data-cls="刺绣" href="javascript:;" data-toast>
+        <img src="assets/cixiu-ximei.jpg" alt="苏绣 花鸟绣">
+        <div class="body"><div class="row"><h3>苏绣 · 花鸟绣</h3><span class="cls">刺绣</span></div>
+        <p>以针为笔、以线为墨，绣出工笔花鸟。</p><div class="meta">工序 15 步 · 难度 进阶</div></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图 3：AI 工坊 ===== -->
+<section class="view" id="view-ai">
+  <div class="wrap">
+    <div class="pagehead">
+      <h1>AI 智能工坊</h1>
+      <p>AI 像老师傅一样，看你作品、拆你动作，手把手带你入门。下面是 AI 点评与 AI 拆招的界面示意。</p>
+    </div>
+
+    <!-- AI 点评 演示：上传练习作品 → 与标准对比 → 评分 + 建议 -->
+    <div class="ai-demo">
+      <h3><span class="no">点评</span>AI 点评 · 你的作品，AI 来打分</h3>
+      <p class="desc">上传练习作品，AI 与标准作品对比，给出评分与改进建议。</p>
+      <div class="demo-grid">
+        <div class="pane">
+          <h4>你的练习作品</h4>
+          <div class="drop"><b>点击上传作品</b>支持图片 / 拍照，裁剪后提交</div>
+        </div>
+        <div class="pane">
+          <h4>AI 评分与建议</h4>
+          <div class="score">
+            <div class="lab">综合评分 82 / 100</div>
+            <div class="bar"><div class="fill" style="width:82%"></div></div>
+          </div>
+          <div class="adv">建议：线条整体流畅，刀法已入佳境；转弯处运刀可再稳一些，边缘会更齐整。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI 拆招 演示：传动作视频 → 关键帧 → 分步讲解 -->
+    <div class="ai-demo">
+      <h3><span class="no">拆招</span>AI 拆招 · 一段视频，拆成步骤</h3>
+      <p class="desc">上传动作视频，AI 抽成关键帧，分步语音讲解每一个动作。</p>
+      <div class="demo-grid">
+        <div class="pane">
+          <h4>上传动作视频</h4>
+          <div class="drop"><b>点击上传视频</b>支持 mp4 / 移动端录制</div>
+        </div>
+        <div class="pane">
+          <h4>分步讲解</h4>
+          <ol class="steps">
+            <li><span class="dot">1</span>起针入线，固定线头，手势放松</li>
+            <li><span class="dot">2</span>沿画稿走线，针距保持均匀</li>
+            <li><span class="dot">3</span>转弯处收针换向，避免拉线过紧</li>
+            <li><span class="dot">4</span>收尾打结藏线，完成该步骤</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图 4：全站搜索 ===== -->
+<section class="view" id="view-search">
+  <div class="wrap">
+    <div class="pagehead">
+      <h1>全站搜索</h1>
+      <p>搜索技艺、传承人、作品与课程，一站直达。</p>
+    </div>
+    <!-- 搜索输入框：设计稿示意，回车弹演示提示 -->
+    <div class="searchbar">
+      <input id="search-input" type="text" placeholder="输入关键词，如：剪纸 / 刺绣 / 苏绣" data-search>
+      <button class="btn btn-solid" data-search-btn>搜索</button>
+    </div>
+    <!-- 搜索结果：静态卡片，复用档案卡片样式 -->
+    <div class="search-result">
+      <a class="card" href="javascript:;" data-toast>
+        <img src="assets/jianzhi-baidie.jpg" alt="北方窗花剪纸"><div class="body">
+        <div class="row"><h3>北方窗花剪纸</h3><span class="cls">档案</span></div>
+        <p>镂空成纹，以纸传情，民俗节庆中的吉祥符号。</p><div class="meta">非遗档案 · 剪纸</div></div>
+      </a>
+      <a class="card" href="javascript:;" data-toast>
+        <img src="assets/cixiu-ximei.jpg" alt="苏绣入门课程"><div class="body">
+        <div class="row"><h3>苏绣入门 · 第一针</h3><span class="cls">课程</span></div>
+        <p>从起针到藏线，AI 带你学会刺绣的第一针。</p><div class="meta">在线学习 · 刺绣</div></div>
+      </a>
+      <a class="card" href="javascript:;" data-toast>
+        <img src="assets/jianzhi-laohu.jpg" alt="剪纸作品 虎年窗花"><div class="body">
+        <div class="row"><h3>学员作品 · 虎年窗花</h3><span class="cls">作品</span></div>
+        <p>学员练习作品，经 AI 点评获得 82 分。</p><div class="meta">数字展厅 · 学员</div></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图 5：登录 / 注册 ===== -->
+<section class="view" id="view-login">
+  <div class="wrap">
+    <div class="auth-wrap">
+      <!-- 登录 / 注册 切换 tabs -->
+      <div class="auth-tabs" id="auth-tabs">
+        <span class="atab on" data-mode="login">登录</span>
+        <span class="atab" data-mode="register">注册</span>
+      </div>
+      <!-- 登录表单 -->
+      <form id="form-login" onsubmit="return false">
+        <div class="field"><label>手机号 / 邮箱</label><input type="text" placeholder="请输入手机号或邮箱"></div>
+        <div class="field"><label>密码</label><input type="password" placeholder="请输入密码"></div>
+        <button class="btn btn-solid" data-toast>登录</button>
+        <p class="hint">还没有账号？<a href="javascript:;" data-switch="register">立即注册</a></p>
+      </form>
+      <!-- 注册表单：默认隐藏，切换显示 -->
+      <form id="form-register" style="display:none" onsubmit="return false">
+        <div class="field"><label>手机号</label><input type="text" placeholder="请输入手机号"></div>
+        <div class="field"><label>验证码</label><input type="text" placeholder="请输入验证码"></div>
+        <div class="field"><label>密码</label><input type="password" placeholder="设置登录密码"></div>
+        <button class="btn btn-cinnabar" data-toast>注册</button>
+        <p class="hint">已有账号？<a href="javascript:;" data-switch="login">去登录</a></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图 6：用户中心 ===== -->
+<section class="view" id="view-user">
+  <div class="wrap">
+    <div class="pagehead"><h1>我的 · 用户中心</h1><p>管理你的资料、作品、AI 记录、收藏与学习进度。</p></div>
+    <div class="user-layout">
+      <!-- 左侧身份栏 -->
+      <aside class="user-side">
+        <div class="u"><div class="avatar">承</div><div class="uname">学习者</div><div class="role">身份：学习者 · 可切换</div></div>
+        <nav id="user-nav">
+          <a class="on" data-panel="works">我的作品</a>
+          <a data-panel="ai">我的 AI 记录</a>
+          <a data-panel="fav">我的收藏 / 点赞</a>
+          <a data-panel="learn">学习进度</a>
+          <a data-panel="info">个人资料</a>
+          <a href="javascript:;" data-toast>成为传承人</a>
+        </nav>
+      </aside>
+      <!-- 右侧内容面板：JS 切换 -->
+      <div class="user-panel">
+        <!-- 我的作品 -->
+        <div class="up" data-up="works">
+          <div class="panel-title">我的作品</div>
+          <div class="mini-card"><img src="assets/jianzhi-baidie.jpg" alt="作品"><div class="mc-body"><h4>剪纸习作 · 百蝶图</h4><p>AI 点评 82 分 · 2026-10 提交</p></div><span class="act" data-toast>查看点评</span></div>
+          <div class="mini-card"><img src="assets/cixiu-ximei.jpg" alt="作品"><div class="mc-body"><h4>刺绣习作 · 红梅</h4><p>AI 点评 76 分 · 2026-10 提交</p></div><span class="act" data-toast>查看点评</span></div>
+          <button class="btn btn-ghost" data-toast>上传新作品</button>
+        </div>
+        <!-- 我的 AI 记录 -->
+        <div class="up" data-up="ai" style="display:none">
+          <div class="panel-title">我的 AI 记录</div>
+          <div class="mini-card"><img src="assets/jianzhi-baidie.jpg" alt="识艺"><div class="mc-body"><h4>AI 识艺 · 剪纸</h4><p>识别：剪纸 / 镂空工艺，置信度 0.94</p></div></div>
+          <div class="mini-card"><img src="assets/cixiu-ximei.jpg" alt="点评"><div class="mc-body"><h4>AI 点评 · 刺绣</h4><p>评分 76 分，建议 3 条</p></div></div>
+          <button class="btn btn-ghost" data-goto="ai">进入 AI 工坊</button>
+        </div>
+        <!-- 我的收藏 / 点赞 -->
+        <div class="up" data-up="fav" style="display:none">
+          <div class="panel-title">我的收藏 / 点赞</div>
+          <div class="mini-card"><img src="assets/jianzhi-laohu.jpg" alt="收藏"><div class="mc-body"><h4>蔚县点彩剪纸</h4><p>已收藏 · 档案</p></div></div>
+          <div class="mini-card"><img src="assets/cixiu-ximei.jpg" alt="收藏"><div class="mc-body"><h4>苏绣 · 花鸟绣</h4><p>已收藏 · 课程</p></div></div>
+        </div>
+        <!-- 学习进度 -->
+        <div class="up" data-up="learn" style="display:none">
+          <div class="panel-title">学习进度</div>
+          <div class="mini-card"><img src="assets/cixiu-ximei.jpg" alt="课程"><div class="mc-body"><h4>苏绣入门 · 第一针</h4><p>进度 45% · 学到第 3 章</p></div></div>
+        </div>
+        <!-- 个人资料 -->
+        <div class="up" data-up="info" style="display:none">
+          <div class="panel-title">个人资料</div>
+          <div class="field"><label>昵称</label><input type="text" value="学习者"></div>
+          <div class="field"><label>手机号</label><input type="text" value="138****1234"></div>
+          <div class="field"><label>简介</label><input type="text" placeholder="介绍一下自己"></div>
+          <button class="btn btn-solid" data-toast>保存资料</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图 7：在线学习 ===== -->
+<section class="view" id="view-learn">
+  <div class="wrap">
+    <div class="pagehead"><h1>在线学习</h1><p>剪纸与刺绣课程，章节 + 视频 + 练习 + AI 指导。</p></div>
+    <!-- 课程分类筛选 -->
+    <div class="lesson-filter" id="learn-filter">
+      <span class="tab on" data-lf="all">全部</span>
+      <span class="tab" data-lf="剪纸">剪纸</span>
+      <span class="tab" data-lf="刺绣">刺绣</span>
+    </div>
+    <!-- 课程列表：静态卡片 -->
+    <div class="lessons" id="lesson-list">
+      <div class="lesson" data-lc="剪纸">
+        <img src="assets/jianzhi-baidie.jpg" alt="剪纸入门"><div class="body">
+        <h4>剪纸入门 · 从窗花开始</h4><div class="meta">12 章 · 剪纸 · 初级</div><div class="stat">已有 2,380 人学习</div></div>
+      </div>
+      <div class="lesson" data-lc="刺绣">
+        <img src="assets/cixiu-ximei.jpg" alt="苏绣入门"><div class="body">
+        <h4>苏绣入门 · 第一针</h4><div class="meta">15 章 · 刺绣 · 初级</div><div class="stat">已有 1,860 人学习</div></div>
+      </div>
+      <div class="lesson" data-lc="剪纸">
+        <img src="assets/jianzhi-laohu.jpg" alt="蔚县点彩剪纸"><div class="body">
+        <h4>蔚县点彩剪纸 · 进阶</h4><div class="meta">20 章 · 剪纸 · 进阶</div><div class="stat">已有 860 人学习</div></div>
+      </div>
+    </div>
+    <!-- 学习播放器示意：视频 + 章节 + 学习路径 -->
+    <div class="player">
+      <div class="screen">▶ 课程视频播放区（设计稿示意）</div>
+      <div class="path-map">
+        <span class="path-node done">第 1 章 工具材料</span>
+        <span class="path-node done">第 2 章 起针</span>
+        <span class="path-node done">第 3 章 走线</span>
+        <span class="path-node">第 4 章 转弯</span>
+        <span class="path-node">第 5 章 收尾</span>
+      </div>
+      <p style="margin-top:16px;font-size:13px;color:var(--dai-soft)">每章学完可上传练习作品，AI 将为你点评打分。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图 8：数字展厅 ===== -->
+<section class="view" id="view-gallery">
+  <div class="wrap">
+    <div class="pagehead"><h1>数字展厅</h1><p>传承人原作、AI 创新作品与学员练习，一览匠心。</p></div>
+    <!-- 展厅作品标签筛选 -->
+    <div class="gallery-filter" id="gallery-filter">
+      <span class="tab on" data-gf="all">全部</span>
+      <span class="tab" data-gf="原作">传承人原作</span>
+      <span class="tab" data-gf="AI">AI 创新作品</span>
+      <span class="tab" data-gf="学员">学员练习</span>
+    </div>
+    <!-- 作品瀑布流：静态作品，筛选用 JS 控制显示 -->
+    <div class="masonry" id="gallery-masonry">
+      <div class="wk" data-gk="原作"><img src="assets/jianzhi-baidie.jpg" alt="原作 百蝶图"><div class="body"><h4>百蝶图 · 剪纸</h4><div class="tag">传承人原作</div><p>袁秀莹代表作，福蝶环绕。</p></div></div>
+      <div class="wk" data-gk="AI"><img src="assets/cixiu-ximei.jpg" alt="AI 创新作品"><div class="body"><h4>水墨红梅 · AI 生纹</h4><div class="tag">AI 创新作品</div><p>输入"红梅"灵感，AI 生成新纹样。</p></div></div>
+      <div class="wk" data-gk="学员"><img src="assets/jianzhi-laohu.jpg" alt="学员作品"><div class="body"><h4>虎年窗花 · 学员练习</h4><div class="tag">学员练习</div><p>AI 点评 82 分，刀法渐入佳境。</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图 9：社区 ===== -->
+<section class="view" id="view-community">
+  <div class="wrap">
+    <div class="pagehead"><h1>社区</h1><p>分享你的练习与作品，和同好交流。</p></div>
+    <div class="feed">
+      <div class="post">
+        <div class="ph"><div class="av">习</div><div><div class="nm">学艺小李</div><div class="tm">10 分钟前</div></div></div>
+        <p>今天第一张剪纸练习，AI 点评 82 分，转弯处还要再稳一点。</p>
+        <img src="assets/jianzhi-baidie.jpg" alt="剪纸练习动态">
+        <div class="tags"><span>#剪纸</span><span>#练习</span></div>
+        <div class="acts"><span data-toast>赞 12</span><span data-toast>评论 3</span><span data-toast>转发</span></div>
+      </div>
+      <div class="post">
+        <div class="ph"><div class="av">绣</div><div><div class="nm">绣花书生</div><div class="tm">1 小时前</div></div></div>
+        <p>跟着苏绣入门课学到第 3 章，起针终于不歪了。</p>
+        <img src="assets/cixiu-ximei.jpg" alt="刺绣练习动态">
+        <div class="tags"><span>#刺绣</span><span>#学习打卡</span></div>
+        <div class="acts"><span data-toast>赞 28</span><span data-toast>评论 6</span><span data-toast>转发</span></div>
+      </div>
+      <button class="btn btn-solid" data-toast>发布动态</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图 10：传承人工作室 ===== -->
+<section class="view" id="view-master">
+  <div class="wrap">
+    <div class="pagehead"><h1>传承人工作室</h1><p>手艺人在这里发布课程、展示作品、审核学员，并开放线下预约。</p></div>
+    <div class="master-hero">
+      <img class="mav" src="assets/cixiu-ximei.jpg" alt="传承人代表作">
+      <div>
+        <h3>苏绣传承人 · 顾工</h3>
+        <p class="intro">深耕苏绣三十年，擅长花鸟题材。愿以 AI 为引，让更多年轻人学会这门手艺。</p>
+        <div class="acts">
+          <button class="btn btn-solid" data-toast>查看课程</button>
+          <button class="btn btn-ghost" data-toast>进入工作台</button>
+          <button class="btn btn-cinnabar" data-goto="book">预约线下体验</button>
+        </div>
+      </div>
+    </div>
+    <!-- 传承人工作室内容 tabs -->
+    <div class="master-tabs" id="master-tabs">
+      <span class="tab on" data-mt="works">代表作</span>
+      <span class="tab" data-mt="course">课程</span>
+      <span class="tab" data-mt="schedule">预约日程</span>
+      <span class="tab" data-mt="apply">入驻申请</span>
+    </div>
+    <div class="up2" data-mu="works"><div class="mini-card"><img src="assets/cixiu-ximei.jpg" alt="代表作"><div class="mc-body"><h4>水墨红梅绣</h4><p>苏绣代表作 · 花鸟题材</p></div></div></div>
+    <div class="up2" data-mu="course" style="display:none"><div class="mini-card"><img src="assets/cixiu-ximei.jpg" alt="课程"><div class="mc-body"><h4>苏绣入门 · 第一针</h4><p>顾工主讲 · 15 章</p></div></div></div>
+    <div class="up2" data-mu="schedule" style="display:none"><div class="mini-card"><img src="assets/cixiu-ximei.jpg" alt="日程"><div class="mc-body"><h4>线下体验 · 每周六</h4><p>可预约 · 剩余 4 席</p></div></div></div>
+    <div class="up2" data-mu="apply" style="display:none"><p style="color:var(--ink-2)">传承人入驻申请表单（开发阶段实现）。</p><button class="btn btn-solid" data-toast>提交入驻申请</button></div>
+  </div>
+</section>
+
+<!-- ===== 视图 11：线下预约 ===== -->
+<section class="view" id="view-book">
+  <div class="wrap">
+    <div class="book-form">
+      <h3>预约线下体验</h3>
+      <div class="field"><label>选择技艺</label><input type="text" value="刺绣 · 水墨红梅"></div>
+      <div class="field"><label>预约时间</label><input type="text" value="每周六 14:00"></div>
+      <div class="field"><label>联系电话</label><input type="text" placeholder="请输入手机号"></div>
+      <button class="btn btn-solid" data-toast>提交预约</button>
+      <p class="hint">状态流转：待确认 → 已确认 → 已完成 / 已取消</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图 12：404 页 ===== -->
+<section class="view" id="view-notfound">
+  <div class="wrap">
+    <div class="notfound">
+      <div class="big">404</div>
+      <p>这一页像失传的手艺，暂时找不到了。</p>
+      <button class="btn btn-solid" data-goto="home">返回首页</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图 13：管理后台（独立布局） ===== -->
+<section class="view" id="view-admin">
+  <div class="wrap">
+    <div class="admin-head">
+      <div class="t">承艺 · 管理后台</div>
+      <span style="font-size:13px;color:var(--dai-soft)">管理员</span>
+    </div>
+    <!-- 后台导航：JS 切换各管理面板 -->
+    <div class="admin-nav" id="admin-nav">
+      <span class="an on" data-an="dash">数据看板</span>
+      <span class="an" data-an="users">用户管理</span>
+      <span class="an" data-an="enter">入驻审核</span>
+      <span class="an" data-an="archive">档案审核</span>
+      <span class="an" data-an="works">作品审核</span>
+      <span class="an" data-an="cate">技艺分类</span>
+      <span class="an" data-an="banner">Banner</span>
+      <span class="an" data-an="aiq">AI 配额</span>
+    </div>
+    <!-- 数据看板 -->
+    <div class="ap" data-ap="dash">
+      <div class="stat-grid">
+        <div class="stat"><div class="v">3,240</div><div class="k">注册用户</div></div>
+        <div class="stat"><div class="v">26</div><div class="k">课程数</div></div>
+        <div class="stat"><div class="v">8,120</div><div class="k">AI 调用量</div></div>
+        <div class="stat"><div class="v">56k</div><div class="k">访问量</div></div>
+      </div>
+    </div>
+    <!-- 用户管理 -->
+    <div class="ap" data-ap="users" style="display:none">
+      <table class="tbl"><thead><tr><th>用户</th><th>角色</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody><tr><td>学艺小李</td><td>学习者</td><td><span class="status ok">正常</span></td><td data-toast style="cursor:pointer;color:var(--cinnabar)">禁用</td></tr></tbody></table>
+    </div>
+    <!-- 传承人入驻审核 -->
+    <div class="ap" data-ap="enter" style="display:none">
+      <table class="tbl"><thead><tr><th>申请人</th><th>技艺</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody><tr><td>顾工</td><td>苏绣</td><td><span class="status warn">待审核</span></td><td data-toast style="cursor:pointer;color:var(--cinnabar)">审核</td></tr></tbody></table>
+    </div>
+    <!-- 档案审核 -->
+    <div class="ap" data-ap="archive" style="display:none">
+      <table class="tbl"><thead><tr><th>档案</th><th>分类</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody><tr><td>北方窗花剪纸</td><td>剪纸</td><td><span class="status ok">已通过</span></td><td data-toast style="cursor:pointer;color:var(--cinnabar)">驳回</td></tr></tbody></table>
+    </div>
+    <!-- 作品与动态审核 / 分类 / Banner / AI 配额：开发阶段实现占位 -->
+    <div class="ap" data-ap="works" style="display:none"><p style="color:var(--ink-2)">作品与动态审核队列（开发阶段实现）。</p></div>
+    <div class="ap" data-ap="cate" style="display:none"><p style="color:var(--ink-2)">技艺分类管理（增删改，开发阶段实现）。</p></div>
+    <div class="ap" data-ap="banner" style="display:none"><p style="color:var(--ink-2)">首页 Banner 与推荐位配置（开发阶段实现）。</p></div>
+    <div class="ap" data-ap="aiq" style="display:none">
+      <table class="tbl"><thead><tr><th>API</th><th>调用量</th><th>配额</th><th>状态</th></tr></thead>
+      <tbody><tr><td>AI 点评</td><td>3,200</td><td>5,000 / 日</td><td><span class="status ok">正常</span></td></tr></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 页脚 ===== -->
+<footer class="footer">
+  <div class="wrap">
+    <span class="logo"><b>承</b>艺</span>
+    <p>AI 非遗数字传承平台 · 打样期设计稿</p>
+    <a href="#/admin" style="font-size:13px;color:var(--dai-soft)">管理后台</a>
+  </div>
+</footer>
+
+<!-- toast 提示容器 -->
+<div id="toast"></div>
+
+<script>
+/* ===== 档案列表渲染：按筛选条件显示或隐藏静态卡片 ===== */
+function renderArchives(filter){
+  // filter: 'all' 全部显示，否则只显示 data-cls 与 filter 匹配的卡片
+  document.querySelectorAll('#archive-grid .card').forEach(c=>{
+    c.style.display = (filter==='all' || c.dataset.cls===filter) ? '' : 'none';
+  });
+}
+const VIEWS = {home:"view-home", archive:"view-archive", ai:"view-ai", search:"view-search", login:"view-login", user:"view-user", learn:"view-learn", gallery:"view-gallery", community:"view-community", master:"view-master", book:"view-book", notfound:"view-notfound", admin:"view-admin"};
+function route(){
+  // 解析 hash 形如 #/home，#/archive，#/ai，缺省回首页
+  const key = (location.hash.replace('#/','') || 'home').split('?')[0];
+  const id = VIEWS[key] || VIEWS.notfound;
+  // 遍历所有视图：只显示当前命中视图，其余隐藏
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id===id));
+  // 高亮当前导航项
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on', a.dataset.nav===key));
+  // 回到页面顶部，避免停留在滚动深处
+  window.scrollTo(0,0);
+}
+
+/* ===== 事件绑定 ===== */
+// 档案分类 tabs：切换激活态并重新渲染
+document.getElementById('archive-tabs').addEventListener('click',e=>{
+  const t=e.target.closest('.tab'); if(!t)return;
+  document.querySelectorAll('#archive-tabs .tab').forEach(x=>x.classList.toggle('on', x===t));
+  renderArchives(t.dataset.filter);
+});
+// 导航视图切换按钮（data-goto）：跳转对应 hash 路由
+document.querySelectorAll('[data-goto]').forEach(b=>{
+  b.addEventListener('click',()=>{ location.hash = '#/'+b.dataset.goto; });
+});
+// 通用占位按钮（data-toast）：弹提示"演示中"，避免僵尸按钮
+document.querySelectorAll('[data-toast]').forEach(b=>{
+  b.addEventListener('click',()=>{ showToast('设计稿演示中 · 该功能将在开发阶段实现'); });
+});
+
+/* ===== toast 提示：短暂显示后自动消失 ===== */
+let toastTimer=null;
+function showToast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+/* ===== 登录 / 注册 切换：点击 tabs 或"立即注册/去登录"链接切换两表单 ===== */
+document.getElementById('auth-tabs').addEventListener('click',e=>{
+  const t=e.target.closest('.atab'); if(!t)return;
+  switchAuth(t.dataset.mode);
+});
+document.querySelectorAll('[data-switch]').forEach(a=>{
+  a.addEventListener('click',()=>switchAuth(a.dataset.switch));
+});
+function switchAuth(mode){
+  // mode: 'login' 或 'register'，同步高亮 tabs 与对应表单显示
+  document.querySelectorAll('#auth-tabs .atab').forEach(x=>x.classList.toggle('on', x.dataset.mode===mode));
+  document.getElementById('form-login').style.display = mode==='login' ? '' : 'none';
+  document.getElementById('form-register').style.display = mode==='register' ? '' : 'none';
+}
+
+/* ===== 用户中心面板切换：点击左侧导航切换右侧内容面板 ===== */
+document.getElementById('user-nav').addEventListener('click',e=>{
+  const a=e.target.closest('nav a'); if(!a || !a.dataset.panel) return;
+  document.querySelectorAll('#user-nav a').forEach(x=>x.classList.toggle('on', x===a));
+  const p=a.dataset.panel;
+  document.querySelectorAll('.up').forEach(u=>{ u.style.display = u.dataset.up===p ? '' : 'none'; });
+});
+
+/* ===== 在线学习课程筛选：按技艺分类显示或隐藏课程卡 ===== */
+document.getElementById('learn-filter').addEventListener('click',e=>{
+  const t=e.target.closest('.tab'); if(!t)return;
+  document.querySelectorAll('#learn-filter .tab').forEach(x=>x.classList.toggle('on', x===t));
+  const f=t.dataset.lf;
+  document.querySelectorAll('#lesson-list .lesson').forEach(l=>{
+    l.style.display = (f==='all' || l.dataset.lc===f) ? '' : 'none';
+  });
+});
+
+/* ===== 数字展厅筛选：按作品标签显示或隐藏作品块 ===== */
+document.getElementById('gallery-filter').addEventListener('click',e=>{
+  const t=e.target.closest('.tab'); if(!t)return;
+  document.querySelectorAll('#gallery-filter .tab').forEach(x=>x.classList.toggle('on', x===t));
+  const f=t.dataset.gf;
+  document.querySelectorAll('#gallery-masonry .wk').forEach(w=>{
+    w.style.display = (f==='all' || w.dataset.gk===f) ? '' : 'none';
+  });
+});
+
+/* ===== 搜索框：回车触发演示提示（开发阶段将对接全站检索） ===== */
+document.getElementById('search-input').addEventListener('keydown',e=>{
+  if(e.key==='Enter') showToast('搜索演示中 · 开发阶段将对接全站检索');
+});
+document.querySelector('[data-search-btn]').addEventListener('click',()=>{
+  showToast('搜索演示中 · 开发阶段将对接全站检索');
+});
+
+/* ===== 传承人工作室 tabs 切换 ===== */
+document.getElementById('master-tabs').addEventListener('click',e=>{
+  const t=e.target.closest('.tab'); if(!t)return;
+  document.querySelectorAll('#master-tabs .tab').forEach(x=>x.classList.toggle('on', x===t));
+  const m=t.dataset.mt;
+  document.querySelectorAll('.up2').forEach(u=>{ u.style.display = u.dataset.mu===m ? '' : 'none'; });
+});
+
+/* ===== 后台管理面板切换 ===== */
+document.getElementById('admin-nav').addEventListener('click',e=>{
+  const a=e.target.closest('.an'); if(!a)return;
+  document.querySelectorAll('.admin-nav .an').forEach(x=>x.classList.toggle('on', x===a));
+  const p=a.dataset.an;
+  document.querySelectorAll('.ap').forEach(u=>{ u.style.display = u.dataset.ap===p ? '' : 'none'; });
+});
+
+/* ===== 初始化：监听 hash 变化 + 首次渲染 ===== */
+window.addEventListener('hashchange',route);
+renderArchives('all');
+route();
+</script>
+</body>
+</html>

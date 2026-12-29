@@ -1,0 +1,358 @@
+.me-page {
+  background: transparent;
+}
+
+/* 页头人物区：金色描边头像 + 衬线昵称 */
+.hero-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: clamp(24px, 3vw, 32px);
+}
+
+.hero-avatar {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  background: rgba(248, 243, 231, 0.06);
+  color: var(--cream);
+  font-family: var(--serif);
+  font-size: 24px;
+}
+
+.hero-id {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hero-name {
+  color: var(--cream);
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.hero-role {
+  color: var(--cream-dim);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+
+.me-body {
+  padding-block: clamp(36px, 4vw, 52px) clamp(64px, 8vw, 96px);
+}
+
+/* 资料操作条：仅 hairline 分隔 */
+.profile-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+}
+
+.account-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 24px;
+  border-block: 1px solid var(--hair);
+}
+
+.account-shortcut {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--dur) ease;
+}
+
+.account-shortcut:first-child {
+  padding-left: 0;
+}
+
+.account-shortcut + .account-shortcut {
+  border-left: 1px solid var(--hair);
+}
+
+.account-shortcut > span:first-child {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.account-shortcut small {
+  color: var(--ink-3);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+}
+
+.account-shortcut strong {
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.account-shortcut > span:last-child {
+  color: var(--gold-deep);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.account-shortcut:hover {
+  background: var(--paper-2);
+}
+
+.account-shortcut:hover strong,
+.account-shortcut:hover > span:last-child {
+  color: var(--cinnabar);
+}
+
+.nick-input {
+  width: min(260px, 100%);
+  height: 38px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  outline-offset: 4px;
+  transition: border-color var(--dur) ease;
+}
+
+.nick-input:focus-visible {
+  border-bottom-color: var(--gold);
+}
+
+.btn-text {
+  padding: 0 0 3px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+  text-decoration: none;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  transition: color var(--dur) ease, border-color var(--dur) ease;
+}
+
+.btn-text:hover {
+  border-bottom-color: var(--gold);
+  color: var(--gold-deep);
+}
+
+.btn-text.danger {
+  color: var(--cinnabar);
+}
+
+.btn-text.danger:hover {
+  border-bottom-color: var(--cinnabar);
+  color: var(--cinnabar-deep);
+}
+
+.btn-solid {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--cream);
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  transition: background-color var(--dur) ease, border-color var(--dur) ease;
+}
+
+.btn-solid:hover {
+  border-color: var(--cinnabar);
+  background: var(--cinnabar);
+  color: var(--cream);
+}
+
+.btn-solid:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* 概览数字：衬线大号 + 11px 标签 */
+.overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--hair);
+}
+
+.overview-item {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 22px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.overview-item + .overview-item {
+  padding-left: 24px;
+  border-left: 1px solid var(--hair);
+}
+
+.stat-label {
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+
+.stat-num {
+  font-family: var(--serif);
+  font-size: clamp(26px, 2.6vw, 32px);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.overview-item small {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.notice {
+  margin: 18px 0 0;
+  padding: 10px 0 10px 14px;
+  border-left: 2px solid var(--gold);
+  color: var(--gold-deep);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+/* 编辑式内容标签 */
+.tabs {
+  display: flex;
+  gap: clamp(18px, 2.4vw, 34px);
+  margin-top: 22px;
+  border-block: 1px solid var(--hair);
+  overflow-x: auto;
+}
+
+.tabs button {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 16px 0 14px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.tabs button::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 1px;
+  background: var(--gold);
+  content: '';
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.tabs button.on::after {
+  transform: scaleX(1);
+}
+
+.tabs strong {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: color var(--dur) ease;
+}
+
+.tabs button:hover strong {
+  color: var(--cinnabar);
+}
+
+.tabs button.on strong {
+  color: var(--gold-deep);
+}
+
+.tabs span {
+  margin-left: 7px;
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+/* 状态与空态 */
+.state {
+  display: flex;
+  min-height: 220px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 40px 20px;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink-3);
+  font-size: 13px;
+  text-align: center;
+}
+
+.state p {
+  margin: 0;
+}
+
+.error-state {
+  color: var(--cinnabar);
+}
+
+/* 学习统计 */
+.learning-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--hair);
+}
+
+.learning-stats .stat {
+  display: grid;
+  gap: 6px;
+  padding: 24px 24px 24px 0;
+}
+
+.learning-stats .stat + .stat {
+  padding-left: 24px;
+  border-left: 1px solid var(--hair);
+}
+

@@ -1,0 +1,17 @@
+# 仅用于本地演示：spring.profiles.active=demo
+jwt:
+  secret: demo-only-not-for-production-chengyi-jwt-secret
+
+app:
+  ai:
+    # demo 使用匿名免费视觉与媒体 Provider，无需配置任何 AI 密钥。
+    provider: demo-free-vision
+    model: openai
+    # 生纹使用 Pollinations，语音使用本机 Edge TTS。
+    image-model: sana
+    tts-model: edge-tts
+    tts-voice: zh-CN-XiaoxiaoNeural
+
+logging:
+  level:
+    com.chengyi: info

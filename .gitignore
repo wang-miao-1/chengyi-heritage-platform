@@ -1,0 +1,46 @@
+# ---------- 依赖 ----------
+承艺-frontend/node_modules/
+
+# ---------- 构建产物 ----------
+承艺-frontend/dist/
+承艺-backend/target/
+
+# ---------- 临时目录 ----------
+.tmp/
+.screenshots/
+承艺-xmind-extract/
+
+# ---------- 离线演示包（体积大，不进仓库） ----------
+承艺-演示包/
+
+# ---------- 误留在根目录的临时二进制 ----------
+*.bin
+
+# ---------- 本地环境与密钥 ----------
+.env
+.env.local
+*.log
+logs/
+
+# ---------- 运行时上传素材（体积大，不进仓库） ----------
+承艺-backend/data/uploads/
+承艺-backend/data/backups/
+
+# ---------- 本地缓存与快照 ----------
+*.rdb
+dump.rdb
+
+# ---------- 含个人信息的本地文件（不进仓库） ----------
+*.docx
+*.doc
+承艺-设计稿/_shots/report.json
+
+# ---------- IDE / 系统 ----------
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ---------- 数据库本地覆盖配置 ----------
+承艺-backend/src/main/resources/application-local.yml

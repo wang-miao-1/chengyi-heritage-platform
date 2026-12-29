@@ -1,0 +1,108 @@
+# application.yml —— 承艺后端主配置
+# 敏感配置一律通过环境变量注入，不在仓库保存真实凭据
+
+server:
+  port: 8080            # 后端服务端口，前端开发时代理转发到这里
+  servlet:
+    context-path: /api  # 统一接口前缀，如 /api/ping
+  # 文本类响应开启 Gzip，减少首屏与列表接口传输量
+  compression:
+    enabled: ${SERVER_COMPRESSION_ENABLED:true}
+    mime-types: application/json,application/xml,text/html,text/plain,text/css,application/javascript,image/svg+xml
+    min-response-size: 1024
+
+spring:
+  application:
+    name: chengyi-backend
+
+  # 默认兼容现有 MySQL；PostgreSQL 通过 DB_URL/DB_DRIVER/FLYWAY_LOCATIONS 启用
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/chengyi_v3?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: ${DB_DRIVER:com.mysql.cj.jdbc.Driver}
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+
+  # Flyway：按数据库类型选择对应迁移目录
+  flyway:
+    enabled: true
+    locations: ${FLYWAY_LOCATIONS:classpath:db/migration}
+
+  # 全局上传上限；图片、视频和音频在业务层分别执行更严格的魔数与大小校验
+  servlet:
+    multipart:
+      max-file-size: ${UPLOAD_MAX_FILE_SIZE:200MB}
+      max-request-size: ${UPLOAD_MAX_REQUEST_SIZE:220MB}
+
+# MyBatis-Plus 配置
+mybatis-plus:
+  # 开启下划线转驼峰：数据库 user_name 映射为 Java 的 userName
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      # 主键策略：使用数据库自增 id
+      id-type: auto
+
+# 接口文档：Knife4j 基于 Springdoc，访问 /api/doc.html
+springdoc:
+  api-docs:
+    # 生产环境通过 API_DOCS_ENABLED=false 关闭接口文档暴露
+    enabled: ${API_DOCS_ENABLED:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
+    path: /swagger-ui.html
+
+knife4j:
+  enable: ${KNIFE4J_ENABLE:true}
+  setting:
+    language: zh_cn
+
+# JWT：密钥长度需 >= 32 字节（HS256），过期时间单位分钟
+# 说明：生产环境请改为环境变量注入，不要提交真实密钥
+jwt:
+  secret: ${JWT_SECRET:}
+  expire-minutes: ${JWT_EXPIRE_MINUTES:120}
+  refresh-expire-days: ${JWT_REFRESH_EXPIRE_DAYS:30}
+
+# 业务配置
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  sms:
+    # 通用短信服务商 Webhook；请求包含 phone/purpose/code/expiresInSeconds
+    provider-url: ${SMS_PROVIDER_URL:}
+    provider-token: ${SMS_PROVIDER_TOKEN:}
+  storage:
+    # local 用于兼容已有数据；minio 用于图片、视频和音频对象存储
+    type: ${STORAGE_TYPE:local}
+    dir: ${STORAGE_LOCAL_DIR:./data/uploads}
+    minio:
+      endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+      access-key: ${MINIO_ACCESS_KEY:}
+      secret-key: ${MINIO_SECRET_KEY:}
+      bucket: ${MINIO_BUCKET:chengyi}
+  ai:
+    # 提供方：zhipu（云端）/ local（Ollama）/ replay（回放）
+    provider: ${AI_PROVIDER:zhipu}
+    base-url: ${AI_BASE_URL:https://open.bigmodel.cn/api/paas/v4}
+    # 模型：默认 glm-4v-flash（免费视觉模型）；可用环境变量 ZHIPU_MODEL 临时切到其他免费模型，
+    # 例如 glm-4.1v-thinking-flash，无需改代码
+    model: ${ZHIPU_MODEL:glm-4v-flash}
+    # 密钥只通过环境变量注入；历史默认密钥已移除，必须轮换后再运行真实 AI 调用
+    api-key: ${ZHIPU_API_KEY:}
+    connect-timeout-seconds: 10
+    read-timeout-seconds: 60
+    # 每人每日成功任务配额：默认 50，调试期可用环境变量 AI_DAILY_QUOTA 覆盖
+    daily-quota: ${AI_DAILY_QUOTA:50}
+    # Redis 固定窗口短时限流：每用户、每 AI 接口默认每分钟 10 次
+    rate-limit:
+      limit: ${AI_RATE_LIMIT_PER_MINUTE:10}
+      window-seconds: ${AI_RATE_LIMIT_WINDOW_SECONDS:60}

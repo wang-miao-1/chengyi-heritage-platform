@@ -18,10 +18,12 @@ import CheckInPanel from '@/components/learning/CheckInPanel.vue'
 import CertificatePanel from '@/components/learning/CertificatePanel.vue'
 import CourseQuizPanel from '@/components/learning/CourseQuizPanel.vue'
 import PageHero from '@/components/PageHero.vue'
+import { useToast } from '@/composables/useToast'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const { toast } = useToast()
 const loading = ref(true)
 const errorMsg = ref('')
 const detail = ref<CourseDetail | null>(null)
@@ -168,8 +170,9 @@ async function completeChapter() {
     const next = new Map(progressMap.value)
     next.set(saved.chapterId, saved)
     progressMap.value = next
+    toast('已标记本章学习完成', 'success')
   } catch (error) {
-    window.alert(errorText(error, '完成状态保存失败'))
+    toast(errorText(error, '完成状态保存失败'), 'error')
   }
 }
 
@@ -185,7 +188,7 @@ async function handleLike() {
     liked.value = result.liked
     if (course.value) course.value.likeCount = result.count
   } catch {
-    window.alert('操作失败，请稍后重试')
+    toast('操作失败，请稍后重试', 'error')
   }
 }
 

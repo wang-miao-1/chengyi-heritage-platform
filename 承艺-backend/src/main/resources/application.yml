@@ -90,13 +90,14 @@ app:
       secret-key: ${MINIO_SECRET_KEY:}
       bucket: ${MINIO_BUCKET:chengyi}
   ai:
-    # 提供方：zhipu（云端）/ local（Ollama）/ replay（回放）
+    # 提供方：zhipu（默认，智谱永久免费 Flash 系列）/ demo-free（海外匿名兜底）/ replay（回放）
     provider: ${AI_PROVIDER:zhipu}
     base-url: ${AI_BASE_URL:https://open.bigmodel.cn/api/paas/v4}
-    # 模型：默认 glm-4v-flash（免费视觉模型）；可用环境变量 ZHIPU_MODEL 临时切到其他免费模型，
-    # 例如 glm-4.1v-thinking-flash，无需改代码
-    model: ${ZHIPU_MODEL:glm-4v-flash}
-    # 密钥只通过环境变量注入；历史默认密钥已移除，必须轮换后再运行真实 AI 调用
+    # 视觉理解默认 glm-4.6v-flash（智谱永久免费、支持多图）；可通过 .env 的 ZHIPU_MODEL 切换为 glm-4v-flash
+    model: ${ZHIPU_MODEL:glm-4.6v-flash}
+    # 纯文本汇总默认 glm-4.5-flash（智谱永久免费），用于拆招多图降级汇总等任务
+    text-model: ${ZHIPU_TEXT_MODEL:glm-4.5-flash}
+    # 密钥通过项目根目录 .env 或环境变量注入，禁止直接写入仓库配置文件
     api-key: ${ZHIPU_API_KEY:}
     connect-timeout-seconds: 10
     read-timeout-seconds: 60

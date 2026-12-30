@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -16,10 +17,11 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 
-/** 本地 demo 的免密钥视觉链路：AI Horde 图像描述 + Pollinations 结构化分析。 */
+/** 本地 demo 可选的海外免密钥视觉链路：仅当显式设置 AI_PROVIDER=demo-free 时启用，不劫持智谱配置。 */
 @Primary
 @Component
 @Profile("demo")
+@ConditionalOnProperty(prefix = "app.ai", name = "provider", havingValue = "demo-free")
 public class DemoFreeVisionProvider implements AiProvider {
 
     private static final String TEXT_ENDPOINT = "https://text.pollinations.ai/openai";

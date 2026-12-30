@@ -1,6 +1,7 @@
 package com.chengyi;
 
 // 导入 Spring Boot 启动所需的注解与核心类
+import com.chengyi.config.DotEnvLoader;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -17,8 +18,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @MapperScan("com.chengyi.mapper")
 public class ChengyiApplication {
 
-    // main 方法：JVM 入口，通过 SpringApplication.run 启动应用
+    // main 方法：JVM 入口，先加载本地 .env，再通过 SpringApplication.run 启动应用
     public static void main(String[] args) {
+        DotEnvLoader.load();
         SpringApplication.run(ChengyiApplication.class, args);
     }
 }

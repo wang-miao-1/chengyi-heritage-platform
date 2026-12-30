@@ -14,9 +14,37 @@
 .hero-shell {
   position: relative;
   display: flex;
-  min-height: clamp(580px, 76vh, 780px);
+  min-height: 100vh;
   align-items: center;
-  padding-block: clamp(72px, 9vh, 108px);
+  padding-top: calc(var(--header-h) + clamp(36px, 5vh, 64px));
+  padding-bottom: clamp(44px, 6vh, 72px);
+}
+
+.hero-scroll {
+  position: absolute;
+  right: clamp(24px, 4vw, 56px);
+  bottom: 28px;
+  z-index: 3;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: rgba(248, 243, 231, 0.56);
+  font-family: "Cormorant Garamond", var(--sans);
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  transition: color var(--dur) ease;
+}
+
+.hero-scroll:hover {
+  color: var(--gold);
+}
+
+.hero-scroll i {
+  display: block;
+  width: 1px;
+  height: 36px;
+  background: linear-gradient(180deg, var(--gold), transparent);
 }
 
 .hero-media {
@@ -226,14 +254,39 @@
   letter-spacing: 0.08em;
 }
 
-.banner-dots {
-  display: flex;
-  gap: 8px;
+.banner-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   margin-top: 28px;
 }
 
+.banner-nav {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(248, 243, 231, 0.28);
+  background: transparent;
+  color: var(--cream-dim);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.banner-nav:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.banner-dots {
+  display: flex;
+  gap: 8px;
+}
+
 .banner-dots button {
-  width: 26px;
+  width: 24px;
   height: 2px;
   padding: 0;
   border: 0;

@@ -11,10 +11,13 @@ import { fileThumb } from '@/utils/image'
 import { scrollToList } from '@/utils/scroll'
 import PageHero from '@/components/PageHero.vue'
 import { confirmDialog } from '@/composables/useConfirm'
+import { useToast } from '@/composables/useToast'
+import CySkeleton from '@/components/ui/CySkeleton.vue'
 import ReportDialog from '@/components/ReportDialog.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
+const { toast } = useToast()
 const PAGE_SIZE = 10
 const loading = ref(true)
 const errorMsg = ref('')
@@ -119,7 +122,7 @@ async function handleImages(event: Event) {
   const files = Array.from(input.files ?? [])
   input.value = ''
   if (files.length + imageUrls.value.length > 9) {
-    window.alert('每条动态最多上传 9 张图片')
+    toast('每条动态最多上传 9 张图片', 'info')
     return
   }
   uploadingImages.value = true
@@ -129,7 +132,7 @@ async function handleImages(event: Event) {
       imageUrls.value.push(uploaded.url)
     }
   } catch (cause) {
-    window.alert(axios.isAxiosError(cause) ? cause.response?.data?.message ?? '图片上传失败' : '图片上传失败')
+    toast(axios.isAxiosError(cause) ? cause.response?.data?.message ?? '图片上传失败' : '图片上传失败', 'error')
   } finally {
     uploadingImages.value = false
   }
@@ -140,7 +143,7 @@ async function submitPost() {
   const content = newContent.value.trim()
   const topic = newTopic.value.trim()
   if (!content || !topic) {
-    window.alert(!content ? '内容不能为空' : '请选择或填写话题')
+    toast(!content ? '内容不能为空' : '请选择或填写话题', 'error')
     return
   }
   submitting.value = true
@@ -148,15 +151,16 @@ async function submitPost() {
   try {
     const created = await createPost({ content, topic, imageUrls: imageUrls.value })
     publishNotice.value = created.status === 'PENDING'
-      ? '动态已提交，当前状态为 PENDING（待审核）；审核通过后才会公开展示。'
+      ? '动态已提交，当前状态为待审核；审核通过后才会公开展示。'
       : '动态已发布。'
+    toast(created.status === 'PENDING' ? '动态已提交审核' : '动态发布成功', 'success')
     showComposer.value = false
     newContent.value = ''
     newTopic.value = ''
     imageUrls.value = []
     await Promise.all([load(), loadTopics()])
   } catch (cause) {
-    window.alert(axios.isAxiosError(cause) ? cause.response?.data?.message ?? '发布失败' : '发布失败')
+    toast(axios.isAxiosError(cause) ? cause.response?.data?.message ?? '发布失败' : '发布失败', 'error')
   } finally {
     submitting.value = false
   }
@@ -176,7 +180,7 @@ async function handleLike(post: Post) {
   } catch (cause) {
     post.liked = previousLiked
     post.likeCount = previousCount
-    window.alert(axios.isAxiosError(cause) ? cause.response?.data?.message ?? '点赞失败' : '点赞失败')
+    toast(axios.isAxiosError(cause) ? cause.response?.data?.message ?? '点赞失败' : '点赞失败', 'error')
   } finally {
     likePending.value = { ...likePending.value, [post.id]: false }
   }
@@ -186,10 +190,11 @@ async function handleDelete(post: Post) {
   if (!(await confirmDialog({ title: '删除动态', message: '确定删除这条动态？', confirmText: '删除' }))) return
   try {
     await deletePost(post.id)
+    toast('动态已删除', 'success')
     if (posts.value.length === 1 && page.value > 1) page.value -= 1
     await Promise.all([load(), loadTopics()])
   } catch (cause) {
-    window.alert(axios.isAxiosError(cause) ? cause.response?.data?.message ?? '删除失败' : '删除失败')
+    toast(axios.isAxiosError(cause) ? cause.response?.data?.message ?? '删除失败' : '删除失败', 'error')
   }
 }
 
@@ -246,7 +251,7 @@ onMounted(() => {
       </section>
 
       <p v-if="publishNotice" class="publish-notice" role="status">{{ publishNotice }}</p>
-      <div v-if="loading" class="cy-card empty" aria-busy="true">动态加载中…</div>
+      <CySkeleton v-if="loading" variant="list" :count="4" />
       <div v-else-if="errorMsg" class="cy-card empty" role="alert"><p>{{ errorMsg }}</p><button type="button" class="cy-btn" @click="load">重新加载</button></div>
       <div v-else-if="posts.length === 0" class="cy-card empty"><p>{{ activeTopic ? `话题 #${activeTopic} 下暂无公开动态。` : '还没有公开动态。' }}</p></div>
       <template v-else>

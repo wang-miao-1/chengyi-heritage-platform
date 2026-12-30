@@ -18,7 +18,6 @@ public final class DemoAccounts {
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private static final int PASSWORD_LENGTH = 12;
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final String ENV_PASSWORD = System.getenv("DEMO_ACCOUNT_PASSWORD");
 
     public static final List<Seed> SEEDS = List.of(
             new Seed("13800000000", password(), "平台管理员", "ADMIN"),
@@ -27,14 +26,23 @@ public final class DemoAccounts {
     );
 
     private static String password() {
-        if (ENV_PASSWORD != null && !ENV_PASSWORD.isBlank()) {
-            return ENV_PASSWORD.trim();
+        String envPassword = resolveEnv("DEMO_ACCOUNT_PASSWORD");
+        if (envPassword != null && !envPassword.isBlank()) {
+            return envPassword.trim();
         }
         StringBuilder builder = new StringBuilder(PASSWORD_LENGTH);
         for (int i = 0; i < PASSWORD_LENGTH; i++) {
             builder.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
         }
         return builder.toString();
+    }
+
+    private static String resolveEnv(String key) {
+        String prop = System.getProperty(key);
+        if (prop != null && !prop.isBlank()) {
+            return prop;
+        }
+        return System.getenv(key);
     }
 
     private DemoAccounts() {

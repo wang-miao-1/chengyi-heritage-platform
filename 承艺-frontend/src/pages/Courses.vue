@@ -9,6 +9,7 @@ import { scrollToList } from '@/utils/scroll'
 import { useAuthStore } from '@/stores/auth'
 import CourseManager from '@/components/learning/CourseManager.vue'
 import PageHero from '@/components/PageHero.vue'
+import CySkeleton from '@/components/ui/CySkeleton.vue'
 
 const auth = useAuthStore()
 const loading = ref(true)
@@ -156,7 +157,7 @@ onMounted(async () => {
         </section>
 
         <p v-if="errorMsg" class="notice" role="alert">{{ errorMsg }}</p>
-        <div v-if="loading" class="cy-card empty" aria-busy="true">课程加载中…</div>
+        <CySkeleton v-if="loading" variant="cards" :count="6" />
         <template v-else>
           <div v-if="records.length === 0" class="cy-card empty"><p>暂无课程。</p></div>
           <div v-else ref="listRef" class="grid">

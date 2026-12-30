@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.chengyi.common.BizException;
 import com.chengyi.dto.AdminStats;
+import com.chengyi.dto.AdminUserVO;
 import com.chengyi.dto.PageResult;
 import com.chengyi.entity.AiTask;
 import com.chengyi.entity.User;
@@ -51,12 +52,24 @@ public class AdminService {
                 aiTaskCount, aiSuccessCount);
     }
 
-    /** 用户分页列表，按 createdAt 倒序 */
-    public PageResult<User> userPage(int page, int size) {
+    /** 用户分页列表，按 createdAt 倒序（仅返回脱敏 VO） */
+    public PageResult<AdminUserVO> userPage(int page, int size) {
         Page<User> pager = new Page<>(Math.max(page, 1), Math.min(Math.max(size, 1), 100));
         Page<User> result = userMapper.selectPage(pager, Wrappers.<User>lambdaQuery()
                 .orderByDesc(User::getCreatedAt));
-        return new PageResult<>(result.getRecords(), result.getTotal(), result.getCurrent(), result.getSize());
+        List<AdminUserVO> records = result.getRecords().stream()
+                .map(u -> new AdminUserVO(
+                        u.getId(),
+                        u.getPhone(),
+                        u.getNickname(),
+                        u.getRole(),
+                        u.getStatus(),
+                        u.getAvatarUrl(),
+                        u.getPoints(),
+                        u.getLevel(),
+                        u.getCreatedAt()))
+                .toList();
+        return new PageResult<>(records, result.getTotal(), result.getCurrent(), result.getSize());
     }
 
     /** 修改用户角色 */

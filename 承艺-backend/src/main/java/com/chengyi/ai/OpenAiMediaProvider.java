@@ -3,6 +3,7 @@ package com.chengyi.ai;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.io.ByteArrayOutputStream;
@@ -16,7 +17,7 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.UUID;
 
-/** 使用 JDK HttpClient 对接 OpenAI 兼容 images/generations、images/edits 与 audio/speech。 */
+/** 对接智谱免费 CogView-3-Flash 及 OpenAI 兼容图像/语音接口，默认复用 ZHIPU_API_KEY。 */
 @Component
 public class OpenAiMediaProvider implements AiMediaProvider {
 
@@ -25,29 +26,56 @@ public class OpenAiMediaProvider implements AiMediaProvider {
     private final AiProperties props;
     private final ObjectMapper mapper;
     private final HttpClient client;
+    private final ObjectProvider<OpenAiVisionProvider> visionProvider;
 
-    public OpenAiMediaProvider(AiProperties props, ObjectMapper mapper) {
+    public OpenAiMediaProvider(AiProperties props, ObjectMapper mapper,
+                               ObjectProvider<OpenAiVisionProvider> visionProvider) {
         this.props = props;
         this.mapper = mapper;
+        this.visionProvider = visionProvider;
         this.client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(props.getConnectTimeoutSeconds())).build();
     }
 
     @Override
+    public String name() {
+        return isZhipuImageEndpoint() ? "zhipu" : "openai";
+    }
+
+    @Override
     public GeneratedImage generateImage(String prompt, byte[] referenceBytes, String referenceMime) {
-        requireKey(props.getImageApiKey(), "AI_IMAGE_API_KEY", "AI 生纹");
+        String apiKey = props.resolveImageApiKey();
+        requireKey(apiKey, "ZHIPU_API_KEY", "AI 生纹");
         try {
-            boolean edit = referenceBytes != null && referenceBytes.length > 0;
-            String endpoint = stripSlash(props.getImageBaseUrl()) + (edit ? "/images/edits" : "/images/generations");
+            boolean hasReference = referenceBytes != null && referenceBytes.length > 0;
+            boolean zhipuMode = isZhipuImageEndpoint();
+            String finalPrompt = prompt;
+            String refSummary = null;
             HttpRequest request;
-            if (edit) {
-                request = multipartImageRequest(endpoint, prompt, referenceBytes, referenceMime);
+            if (hasReference && zhipuMode) {
+                // 智谱免费 CogView-3-Flash 仅开放文生图接口，先用免费视觉模型提取参考图特征再融合生成。
+                OpenAiVisionProvider vision = visionProvider.getIfAvailable();
+                if (vision != null) {
+                    refSummary = vision.describeReferenceImage(referenceBytes, referenceMime);
+                    finalPrompt = "参考图视觉特征：" + refSummary
+                            + "。请保留上述构图与纹样特征并结合以下需求创作：" + prompt;
+                }
+                ObjectNode body = mapper.createObjectNode();
+                body.put("model", props.getImageModel());
+                body.put("prompt", finalPrompt);
+                body.put("size", props.getImageSize());
+                request = jsonRequest(stripSlash(props.resolveImageBaseUrl()) + "/images/generations",
+                        apiKey, body.toString());
+            } else if (hasReference) {
+                String endpoint = stripSlash(props.resolveImageBaseUrl()) + "/images/edits";
+                request = multipartImageRequest(endpoint, apiKey, prompt, referenceBytes, referenceMime);
             } else {
                 ObjectNode body = mapper.createObjectNode();
                 body.put("model", props.getImageModel());
-                body.put("prompt", prompt);
+                body.put("prompt", finalPrompt);
                 body.put("size", props.getImageSize());
-                request = jsonRequest(endpoint, props.getImageApiKey(), body.toString());
+                request = jsonRequest(stripSlash(props.resolveImageBaseUrl()) + "/images/generations",
+                        apiKey, body.toString());
             }
             JsonNode root = mapper.readTree(send(request, "图像生成"));
             JsonNode data = root.path("data").path(0);
@@ -64,6 +92,9 @@ public class OpenAiMediaProvider implements AiMediaProvider {
                 throw new AiException("生成图片为空或超过 25MB");
             }
             String revised = data.path("revised_prompt").asText(null);
+            if ((revised == null || revised.isBlank()) && refSummary != null) {
+                revised = "参考图特征：" + refSummary;
+            }
             Integer tokens = root.path("usage").path("total_tokens").isNumber()
                     ? root.path("usage").path("total_tokens").asInt() : null;
             return new GeneratedImage(bytes, mime, revised, tokens);
@@ -74,9 +105,17 @@ public class OpenAiMediaProvider implements AiMediaProvider {
         }
     }
 
+    private boolean isZhipuImageEndpoint() {
+        String baseUrl = props.resolveImageBaseUrl().toLowerCase();
+        String model = props.getImageModel() == null ? "" : props.getImageModel().toLowerCase();
+        return baseUrl.contains("bigmodel.cn") || model.startsWith("cogview");
+    }
+
     @Override
     public GeneratedAudio synthesize(String text, String voice) {
-        requireKey(props.getTtsApiKey(), "AI_TTS_API_KEY", "TTS 讲解");
+        if (props.getTtsApiKey() == null || props.getTtsApiKey().isBlank()) {
+            throw new AiException("智谱暂无永久免费云端 TTS API，请直接使用页面的「浏览器免费朗读」功能；如需生成 MP3 请在 .env 中配置 AI_TTS_API_KEY。");
+        }
         ObjectNode body = mapper.createObjectNode();
         body.put("model", props.getTtsModel());
         body.put("input", text);
@@ -106,7 +145,7 @@ public class OpenAiMediaProvider implements AiMediaProvider {
         }
     }
 
-    private HttpRequest multipartImageRequest(String endpoint, String prompt, byte[] image, String mime) {
+    private HttpRequest multipartImageRequest(String endpoint, String apiKey, String prompt, byte[] image, String mime) {
         String boundary = "chengyi-" + UUID.randomUUID();
         ByteArrayOutputStream body = new ByteArrayOutputStream();
         try {
@@ -124,7 +163,7 @@ public class OpenAiMediaProvider implements AiMediaProvider {
         }
         return HttpRequest.newBuilder().uri(URI.create(endpoint))
                 .timeout(Duration.ofSeconds(props.getReadTimeoutSeconds()))
-                .header("Authorization", "Bearer " + props.getImageApiKey())
+                .header("Authorization", "Bearer " + apiKey)
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray())).build();
     }
@@ -165,9 +204,7 @@ public class OpenAiMediaProvider implements AiMediaProvider {
     }
 
     private byte[] download(URI uri) {
-        if (!"https".equalsIgnoreCase(uri.getScheme()) && !"http".equalsIgnoreCase(uri.getScheme())) {
-            throw new AiException("图像 Provider 返回了不支持的下载协议");
-        }
+        ExternalUrlGuard.validate(uri);
         HttpRequest request = HttpRequest.newBuilder().uri(uri)
                 .timeout(Duration.ofSeconds(props.getReadTimeoutSeconds())).GET().build();
         try {
@@ -194,7 +231,7 @@ public class OpenAiMediaProvider implements AiMediaProvider {
 
     private void requireKey(String key, String variable, String capability) {
         if (key == null || key.isBlank()) {
-            throw new AiException(capability + "未配置 " + variable + "，密钥只应在服务端环境变量中设置");
+            throw new AiException(capability + "未配置 " + variable + "，请在项目根目录 .env 文件中填入智谱 API Key 后重启后端");
         }
     }
 

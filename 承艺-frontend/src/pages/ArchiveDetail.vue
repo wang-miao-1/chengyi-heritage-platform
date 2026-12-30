@@ -8,10 +8,12 @@ import { fetchInteractionStatus, toggleFavorite } from '@/api/interaction'
 import { fileThumb } from '@/utils/image'
 import ImageLightbox from '@/components/ImageLightbox.vue'
 import ReportDialog from '@/components/ReportDialog.vue'
+import { useToast } from '@/composables/useToast'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const { toast } = useToast()
 const loading = ref(true)
 const error = ref('')
 const archive = ref<Archive | null>(null)
@@ -150,7 +152,7 @@ async function handleFavorite() {
     favoriteStatusError.value = ''
   } catch (cause) {
     faved.value = previous
-    window.alert(axios.isAxiosError(cause) ? cause.response?.data?.message ?? '收藏操作失败' : '收藏操作失败')
+    toast(axios.isAxiosError(cause) ? cause.response?.data?.message ?? '收藏操作失败' : '收藏操作失败', 'error')
   } finally {
     favLoading.value = false
   }

@@ -6,6 +6,7 @@ import { applyMaster, myApplications, type MasterApplication } from '@/api/maste
 import { fetchCraftTypes } from '@/api/category'
 import RepresentativeWorkPicker from '@/components/master/RepresentativeWorkPicker.vue'
 import PageHero from '@/components/PageHero.vue'
+import CySkeleton from '@/components/ui/CySkeleton.vue'
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -137,7 +138,7 @@ onMounted(() => {
           <span class="seq" aria-hidden="true">02</span>
           <h2 id="apply-history-title">我的申请记录</h2>
         </header>
-        <div v-if="loading" class="state">加载中…</div>
+        <CySkeleton v-if="loading" variant="rows" :count="3" />
         <div v-else-if="myApps.length === 0" class="state">暂无申请记录。</div>
         <ul v-else class="app-list">
           <li v-for="app in myApps" :key="app.id" class="app-row">

@@ -1,0 +1,103 @@
+# 承艺 · 全容器隔离启动编排
+# 特点：
+#   - 独立私有网络 chengyi-net 与独立数据卷，完全不碰宿主机或其它项目的数据库与缓存
+#   - MySQL 与 Redis 不暴露宿主机端口，零端口冲突
+#   - 前端仅绑定 127.0.0.1:5178，后端仅绑定 127.0.0.1:8088（避开 5173/8080）
+#   - 自动读取可选的 ./.env（只需填入 ZHIPU_API_KEY 即可启用智谱永久免费 AI）
+#   - 彻底清理：docker compose down -v
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: chengyi-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DOCKER_MYSQL_PASSWORD:-chengyi_local_only}
+      MYSQL_DATABASE: chengyi_v3
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - chengyi_mysql_data:/var/lib/mysql
+    networks:
+      - chengyi-net
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  redis:
+    image: redis:8-alpine
+    container_name: chengyi-redis
+    restart: unless-stopped
+    networks:
+      - chengyi-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./承艺-backend
+      dockerfile: Dockerfile
+    container_name: chengyi-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      DB_URL: jdbc:mysql://mysql:3306/chengyi_v3?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USERNAME: root
+      DB_PASSWORD: ${DOCKER_MYSQL_PASSWORD:-chengyi_local_only}
+      DB_DRIVER: com.mysql.cj.jdbc.Driver
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+      CORS_ALLOWED_ORIGINS: http://localhost:5178,http://127.0.0.1:5178
+      STORAGE_TYPE: local
+      STORAGE_LOCAL_DIR: /app/data/uploads
+    ports:
+      - "127.0.0.1:8088:8080"
+    volumes:
+      - chengyi_uploads:/app/data/uploads
+    networks:
+      - chengyi-net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 25s
+
+  frontend:
+    build:
+      context: ./承艺-frontend
+      dockerfile: Dockerfile
+    container_name: chengyi-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5178:80"
+    networks:
+      - chengyi-net
+
+volumes:
+  chengyi_mysql_data:
+  chengyi_uploads:
+
+networks:
+  chengyi-net:
+    driver: bridge

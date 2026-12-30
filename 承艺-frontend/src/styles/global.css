@@ -320,6 +320,108 @@ img[loading="lazy"]:not(.is-loaded) {
   line-height: 1.8;
 }
 
+/* 统一状态提示条 */
+.cy-error,
+.cy-success,
+.cy-notice {
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+
+.cy-error {
+  border-color: rgba(166, 75, 60, 0.28);
+  border-left: 3px solid var(--cinnabar);
+  background: var(--cinnabar-tint);
+  color: var(--cinnabar-deep);
+}
+
+.cy-success {
+  border-color: rgba(60, 110, 87, 0.28);
+  border-left: 3px solid var(--jade);
+  background: var(--jade-tint);
+  color: var(--jade);
+}
+
+.cy-notice {
+  border-color: rgba(183, 137, 69, 0.34);
+  border-left: 3px solid var(--gold);
+  background: var(--gold-tint);
+  color: var(--gold-deep);
+}
+
+/* 朱砂实心主按钮 */
+.cy-btn-cinnabar {
+  display: inline-flex;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 22px;
+  border: 1px solid var(--cinnabar);
+  border-radius: var(--radius-xs);
+  background: var(--cinnabar);
+  color: var(--cream);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.cy-btn-cinnabar:hover:not(:disabled) {
+  border-color: var(--cinnabar-deep);
+  background: var(--cinnabar-deep);
+  box-shadow: 0 6px 18px rgba(166, 75, 60, 0.22);
+}
+
+/* 统一表单控件样式 */
+.cy-field {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background: var(--surface-elevated);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.cy-field:focus {
+  border-color: var(--dai);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--dai-tint);
+}
+
+/* 细腻滚动条 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--border-strong);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--dai-soft);
+  background-clip: content-box;
+}
+
 /* 页面切换过渡：仅动 opacity / transform */
 .page-enter-active,
 .page-leave-active {

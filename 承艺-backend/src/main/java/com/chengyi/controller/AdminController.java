@@ -2,13 +2,13 @@ package com.chengyi.controller;
 
 import com.chengyi.common.Result;
 import com.chengyi.dto.AdminStats;
+import com.chengyi.dto.AdminUserVO;
 import com.chengyi.dto.AiTaskVO;
 import com.chengyi.dto.AuditRequest;
 import com.chengyi.dto.PageResult;
 import com.chengyi.dto.RoleUpdateRequest;
 import com.chengyi.dto.StatusUpdateRequest;
 import com.chengyi.dto.WorkVO;
-import com.chengyi.entity.User;
 import com.chengyi.security.RequireAdmin;
 import com.chengyi.security.UserContext;
 import com.chengyi.service.AdminService;
@@ -79,7 +79,7 @@ public class AdminController {
 
     @Operation(summary = "用户列表（分页，按注册时间倒序）")
     @GetMapping("/users")
-    public Result<PageResult<User>> users(
+    public Result<PageResult<AdminUserVO>> users(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
         return Result.ok(adminService.userPage(page, size));

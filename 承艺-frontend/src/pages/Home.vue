@@ -3,40 +3,91 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchPlacements, type OperationPlacement } from '@/api/operation'
 import { fetchArchives, type Archive } from '@/api/archive'
-import { fetchGallery } from '@/api/work'
+import { fetchGallery, type Work } from '@/api/work'
 import { fetchMasters, type MasterCard } from '@/api/master'
 import { fetchCourses, fetchDashboard, type Course, type LearningDashboard } from '@/api/course'
 import { fetchPosts, type Post } from '@/api/community'
 import { fileThumb } from '@/utils/image'
 import { useAuthStore } from '@/stores/auth'
 
-const entries = [
-  { seal: '档', title: '非遗档案', desc: '按分类、标签与地区查阅工序、工具和历史脉络', to: '/archives' },
-  { seal: '图', title: '非遗地图', desc: '按地区探索散落各地的非遗技艺与传承脉络', to: '/heritage-map' },
-  { seal: '坊', title: 'AI 工坊', desc: '上传练习作品，获得结构化点评与改进建议', to: '/studio' },
-  { seal: '展', title: '数字展厅', desc: '浏览大师原作、AI 创新与学员练习', to: '/gallery' },
-  { seal: '问', title: '问答社区', desc: '提出非遗学习疑惑，传承人与学友共同解答', to: '/questions' },
-  { seal: '历', title: '文化日历', desc: '一览传统节庆、仪式、展览与工坊活动', to: '/heritage-calendar' },
-  { seal: '知', title: '每日知识', desc: '每天一点非遗小知识，日积月累见真章', to: '/daily-knowledge' },
-  { seal: '答', title: '答题闯关', desc: '非遗知识趣味问答，答对还能赚取积分', to: '/heritage-quiz' },
-  { seal: '榜', title: '排行榜', desc: '积分榜、作品榜、粉丝榜，看看谁走得更远', to: '/leaderboard' },
-  { seal: '签', title: '每日签到', desc: '连续签到奖励递增，坚持就有收获', to: '/checkin' },
-  { seal: '课', title: '课程', desc: '系统化的非遗学习路径与练习任务', to: '/courses' },
-  { seal: '社', title: '社区', desc: '按真实话题交流学习心得与创作见闻', to: '/posts' },
+const quickExplore = [
+  { title: '非遗地图', to: '/heritage-map' },
+  { title: '专题策展', to: '/curations' },
+  { title: '文化日历', to: '/heritage-calendar' },
+  { title: '每日知识', to: '/daily-knowledge' },
+  { title: '答题闯关', to: '/heritage-quiz' },
+  { title: '排行榜', to: '/leaderboard' },
+  { title: '每日签到', to: '/checkin' },
+  { title: '问答社区', to: '/questions' },
 ]
 
 const studioAbilities = [
-  { name: '识艺', desc: '识别工艺门类与工序阶段，对照档案里的做法。' },
-  { name: '拆招', desc: '把复杂工序拆成可练习的步骤与关键要点。' },
-  { name: '点评', desc: '四维评分、问题定位与可执行的改进建议。' },
-  { name: '生纹', desc: '从传统纹样中生发新的草图与构图方向。' },
-]
+  {
+    tab: 'recognize',
+    num: '01',
+    name: '识艺',
+    title: '一眼识别门类与工序阶段',
+    model: 'GLM-4.6V-Flash',
+    image: '/covers/works/work-01.jpg',
+    imageAlt: '苏绣牡丹团扇作品',
+    desc: '上传作品或器物照片，自动判定工艺门类、核心纹样与所处工序阶段，并即时关联馆藏档案里的用料、工具与历史脉络。',
+    steps: ['上传作品实拍', '视觉识别与档案对照', '生成门类解读'],
+  },
+  {
+    tab: 'breakdown',
+    num: '02',
+    name: '拆招',
+    title: '把复杂手法拆成可练步骤',
+    model: 'GLM-4.6V-Flash + 免费朗读',
+    image: '/covers/works/work-02.jpg',
+    imageAlt: '蔚县阴刻赤龙剪纸',
+    desc: '面向示范视频自动抽帧解析关键动作，将只可意会的刀法、针法拆解为清晰步骤与要点提示，支持浏览器免费语音朗读。',
+    steps: ['上传操作视频', '关键帧动作解析', '分步练习指南'],
+  },
+  {
+    tab: 'review',
+    num: '03',
+    name: '点评',
+    title: '四维量化评分与传承人校准',
+    model: 'GLM-4.6V-Flash',
+    image: '/covers/works/work-04.jpg',
+    imageAlt: '蜀绣锦鲤戏荷圆屏',
+    desc: '对照非遗档案标准，从构图、线条刀法、工艺特征与完成度四个维度给出问题定位与改进建议，并支持版本对比与传承人校准。',
+    steps: ['选定档案标准', '四维评分与图像标注', '传承人人工校准'],
+  },
+  {
+    tab: 'generate',
+    num: '04',
+    name: '生纹',
+    title: '从传统意象生发当代新纹',
+    model: 'CogView-3-Flash',
+    image: '/covers/works/work-06.jpg',
+    imageAlt: '素心白莲平绣作品',
+    desc: '输入文字构想或上传参考图，自动提取构图与纹样特征并生成可供临摹与再创作的高清纹样草图，一键下载归档。',
+    steps: ['输入意象或参考图', '特征提取与纹样生成', '下载或入展发布'],
+  },
+] as const
+
+const activeAbilityIndex = ref(2)
+const activeAbility = computed(() => studioAbilities[activeAbilityIndex.value] ?? studioAbilities[0])
+
+const workTagLabels = {
+  MASTER_ORIGINAL: '传承人原作',
+  AI_INNOVATION: 'AI 创新',
+  LEARNER_PRACTICE: '学员习作',
+} as const
+
+function stepBanner(delta: number) {
+  if (banners.value.length <= 1) return
+  activeBanner.value = (activeBanner.value + delta + banners.value.length) % banners.value.length
+}
 
 const difficultyNames = { BEGINNER: '入门', INTERMEDIATE: '进阶', ADVANCED: '精通' } as const
 
 const banners = ref<OperationPlacement[]>([])
 const recommendations = ref<OperationPlacement[]>([])
 const archives = ref<Archive[]>([])
+const galleryWorks = ref<Work[]>([])
 const masters = ref<MasterCard[]>([])
 const courses = ref<Course[]>([])
 const posts = ref<Post[]>([])
@@ -45,6 +96,7 @@ const auth = useAuthStore()
 const continueCourse = computed(() => learning.value?.courses?.[0] ?? null)
 const archiveTotal = ref(0)
 const workTotal = ref(0)
+const allArchiveCraftCount = ref(0)
 const loading = ref(true)
 const highlightsLoading = ref(true)
 const notice = ref('')
@@ -53,36 +105,37 @@ const brokenImages = ref<Set<string>>(new Set())
 
 const currentBanner = computed(() => banners.value[activeBanner.value] ?? null)
 
-/** 精选优先取封面不重复的档案，避免多条记录共用同一张图显得重复。 */
+/** 精选优先覆盖不同工艺门类且封面不重复，避免首页精选清一色同一类工艺。 */
 function pickDistinct(records: Archive[]) {
-  const seen = new Set<string>()
+  const seenCovers = new Set<string>()
+  const seenCrafts = new Set<string>()
   const picked: Archive[] = []
+  // 第一轮：优先每种工艺门类各挑 1 条代表作
   for (const item of records) {
-    const key = item.coverUrl || `id-${item.id}`
-    if (seen.has(key)) continue
-    seen.add(key)
+    const coverKey = item.coverUrl || `id-${item.id}`
+    if (seenCovers.has(coverKey) || seenCrafts.has(item.craftType)) continue
+    seenCovers.add(coverKey)
+    seenCrafts.add(item.craftType)
     picked.push(item)
-    if (picked.length === 3) break
+    if (picked.length === 3) return picked
   }
-  if (picked.length < 3) {
-    for (const item of records) {
-      if (!picked.includes(item)) picked.push(item)
-      if (picked.length === 3) break
-    }
+  // 第二轮：补足封面不重复的其余档案
+  for (const item of records) {
+    const coverKey = item.coverUrl || `id-${item.id}`
+    if (picked.includes(item) || seenCovers.has(coverKey)) continue
+    seenCovers.add(coverKey)
+    picked.push(item)
+    if (picked.length === 3) return picked
+  }
+  for (const item of records) {
+    if (!picked.includes(item)) picked.push(item)
+    if (picked.length === 3) break
   }
   return picked
 }
-const heroCovers = computed(() =>
-  archives.value
-    .map((item) => item.coverUrl || item.galleryUrls?.[0] || '')
-    .filter((url): url is string => Boolean(url))
-    .slice(0, 3),
-)
 
-/** 数据条第四项：已加载档案覆盖的工艺门类数。 */
-const craftTotal = computed(
-  () => new Set(archives.value.map((item) => item.craftType).filter(Boolean)).size,
-)
+/** 数据条第四项：基于全量已拉取档案统计的工艺门类数。 */
+const craftTotal = computed(() => allArchiveCraftCount.value)
 
 async function loadHome() {
   loading.value = true
@@ -90,15 +143,29 @@ async function loadHome() {
   const [bannerResult, recommendResult, archiveResult, galleryResult] = await Promise.allSettled([
     fetchPlacements('HOME_BANNER'),
     fetchPlacements('HOME_RECOMMEND'),
-    fetchArchives({ page: 1, size: 6, sort: 'hot' }),
-    fetchGallery({ page: 1, size: 1 }),
+    fetchArchives({ page: 1, size: 20, sort: 'hot' }),
+    fetchGallery({ page: 1, size: 6 }),
   ])
 
   banners.value = bannerResult.status === 'fulfilled' ? bannerResult.value : []
   recommendations.value = recommendResult.status === 'fulfilled' ? recommendResult.value : []
-  archives.value = archiveResult.status === 'fulfilled' ? pickDistinct(archiveResult.value.records) : []
-  archiveTotal.value = archiveResult.status === 'fulfilled' ? archiveResult.value.total : 0
-  workTotal.value = galleryResult.status === 'fulfilled' ? galleryResult.value.total : 0
+  if (archiveResult.status === 'fulfilled') {
+    const records = archiveResult.value.records
+    allArchiveCraftCount.value = new Set(records.map((item) => item.craftType).filter(Boolean)).size
+    archives.value = pickDistinct(records)
+    archiveTotal.value = archiveResult.value.total
+  } else {
+    allArchiveCraftCount.value = 0
+    archives.value = []
+    archiveTotal.value = 0
+  }
+  if (galleryResult.status === 'fulfilled') {
+    galleryWorks.value = galleryResult.value.records.slice(0, 3)
+    workTotal.value = galleryResult.value.total
+  } else {
+    galleryWorks.value = []
+    workTotal.value = 0
+  }
   activeBanner.value = 0
   loading.value = false
 
@@ -171,6 +238,10 @@ function markBroken(key: string) {
   brokenImages.value = new Set(brokenImages.value).add(key)
 }
 
+function isCutoutCover(url?: string | null) {
+  return Boolean(url && !url.includes('/works/'))
+}
+
 async function loadLearning() {
   if (!auth.isLoggedIn) return
   try {
@@ -222,15 +293,19 @@ onMounted(() => {
                   </a>
                   <RouterLink to="/archives" class="cta cta--ghost">浏览非遗档案</RouterLink>
                 </div>
-                <div v-if="banners.length > 1" class="banner-dots" aria-label="切换 Banner">
-                  <button
-                    v-for="(item, index) in banners"
-                    :key="item.id"
-                    type="button"
-                    :class="{ on: activeBanner === index }"
-                    :aria-label="`显示 ${item.title}`"
-                    @click="activeBanner = index"
-                  />
+                <div v-if="banners.length > 1" class="banner-controls" aria-label="切换 Banner">
+                  <button type="button" class="banner-nav" aria-label="上一张" @click="stepBanner(-1)">‹</button>
+                  <div class="banner-dots">
+                    <button
+                      v-for="(item, index) in banners"
+                      :key="item.id"
+                      type="button"
+                      :class="{ on: activeBanner === index }"
+                      :aria-label="`显示 ${item.title}`"
+                      @click="activeBanner = index"
+                    />
+                  </div>
+                  <button type="button" class="banner-nav" aria-label="下一张" @click="stepBanner(1)">›</button>
                 </div>
                 <dl class="hero-stats">
                   <div>
@@ -293,8 +368,24 @@ onMounted(() => {
             </div>
           </div>
         </div>
+        <a href="#studio-showcase" class="hero-scroll" aria-label="向下浏览">
+          <span>SCROLL</span>
+          <i aria-hidden="true" />
+        </a>
       </div>
     </section>
+
+    <!-- 快捷探索缎带：保留全部延伸功能入口，告别干巴巴文字方框 -->
+    <div class="explore-ribbon">
+      <nav class="wrap explore-strip" aria-label="游艺与探索快捷入口">
+        <span class="explore-label">展馆索引</span>
+        <div class="explore-links">
+          <RouterLink v-for="item in quickExplore" :key="item.to" :to="item.to">
+            {{ item.title }}
+          </RouterLink>
+        </div>
+      </nav>
+    </div>
 
     <p v-if="notice" class="wrap notice" role="status">{{ notice }}</p>
 
@@ -314,38 +405,121 @@ onMounted(() => {
       </RouterLink>
     </section>
 
-    <!-- 01 · 核心入口 -->
-    <section class="wrap section entries-section" aria-labelledby="entries-title">
+    <!-- 01 · AI 工坊交互展台：突出“非遗档案 → AI 智评 → 传承人校准”核心闭环 -->
+    <section id="studio-showcase" class="wrap section showcase-section" aria-labelledby="studio-showcase-title">
       <header class="sec-head">
         <div class="sec-heading">
-          <p class="sec-eyebrow">01 <span>/</span> 探索</p>
-          <h2 id="entries-title" class="sec-title">从档案到作品，{{ entries.length }} 条路径</h2>
+          <p class="sec-eyebrow">01 <span>/</span> 工坊</p>
+          <h2 id="studio-showcase-title" class="sec-title">AI 工坊 · 四维智评与传承闭环</h2>
         </div>
-        <RouterLink to="/archives" class="sec-link">从档案开始 →</RouterLink>
+        <RouterLink to="/studio" class="sec-link">进入完整工坊 →</RouterLink>
       </header>
-      <div class="entries">
-        <RouterLink
-          v-for="(item, index) in entries"
-          :key="item.to"
-          v-reveal="index * 50"
-          :to="item.to"
-          class="entry"
-        >
-          <span class="entry-num" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
-          <div class="entry-main">
-            <h3>{{ item.title }}</h3>
-            <p>{{ item.desc }}</p>
+
+      <div class="studio-showcase">
+        <div class="showcase-tabs" role="tablist" aria-label="AI 工坊能力切换">
+          <button
+            v-for="(item, index) in studioAbilities"
+            :key="item.tab"
+            type="button"
+            role="tab"
+            class="showcase-tab"
+            :class="{ active: activeAbilityIndex === index }"
+            :aria-selected="activeAbilityIndex === index"
+            @click="activeAbilityIndex = index"
+          >
+            <span class="tab-num">{{ item.num }}</span>
+            <span class="tab-copy">
+              <strong>{{ item.name }}</strong>
+              <small>{{ item.title }}</small>
+            </span>
+            <span class="tab-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <article class="showcase-stage cy-grain">
+          <figure class="stage-media">
+            <img :src="activeAbility.image" :alt="activeAbility.imageAlt" loading="lazy" decoding="async" />
+          </figure>
+          <div class="stage-body">
+            <div class="stage-top">
+              <span class="stage-model">{{ activeAbility.model }}</span>
+              <span class="stage-idx">{{ activeAbility.num }} / 04</span>
+            </div>
+            <h3>AI {{ activeAbility.name }} · {{ activeAbility.title }}</h3>
+            <p class="stage-desc">{{ activeAbility.desc }}</p>
+            <ol class="stage-steps">
+              <li v-for="(step, idx) in activeAbility.steps" :key="step">
+                <span>0{{ idx + 1 }}</span>{{ step }}
+              </li>
+            </ol>
+            <div class="stage-actions">
+              <RouterLink :to="{ path: '/studio', query: { tab: activeAbility.tab } }" class="cta cta--solid">
+                体验 AI {{ activeAbility.name }}<span aria-hidden="true">→</span>
+              </RouterLink>
+              <RouterLink to="/archives" class="cta cta--ghost">查看对照档案</RouterLink>
+            </div>
           </div>
-          <span class="entry-arrow" aria-hidden="true">→</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- 02 · 数字展厅精选：真实公开作品与 AI 评分 -->
+    <section
+      v-if="loading || galleryWorks.length > 0"
+      class="wrap section gallery-section"
+      aria-labelledby="gallery-title"
+    >
+      <header class="sec-head">
+        <div class="sec-heading">
+          <p class="sec-eyebrow">02 <span>/</span> 展厅</p>
+          <h2 id="gallery-title" class="sec-title">数字展厅精选</h2>
+        </div>
+        <RouterLink to="/gallery" class="sec-link">逛逛全部作品 →</RouterLink>
+      </header>
+
+      <div v-if="loading" class="three-col" aria-hidden="true">
+        <div v-for="n in 3" :key="n" class="card-skeleton">
+          <div class="skeleton-cover cy-skeleton" />
+          <div class="skeleton-line cy-skeleton" />
+          <div class="skeleton-line skeleton-line--short cy-skeleton" />
+        </div>
+      </div>
+
+      <div v-else class="three-col">
+        <RouterLink
+          v-for="(item, index) in galleryWorks"
+          :key="item.id"
+          v-reveal="index * 60"
+          :to="`/gallery/${item.id}`"
+          class="work-card"
+        >
+          <figure class="work-media">
+            <img
+              v-if="(item.coverUrl || item.imageUrl) && !brokenImages.has(`work-${item.id}`)"
+              :src="fileThumb(item.coverUrl || item.imageUrl, 720)"
+              :alt="item.title"
+              loading="lazy"
+              decoding="async"
+              @error="markBroken(`work-${item.id}`)"
+            />
+            <span v-else class="media-fallback">{{ item.title.slice(0, 1) }}</span>
+            <span v-if="item.aiScore != null" class="work-score">{{ item.aiScore }}<small>分</small></span>
+          </figure>
+          <div class="work-meta-line">
+            <span class="craft">{{ item.tag ? workTagLabels[item.tag] : '展厅作品' }}</span>
+            <span v-if="item.archiveName" class="work-archive">{{ item.archiveName }}</span>
+          </div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.description || item.craftStory || '进入展厅查看工艺说明与 AI 四维评分详情。' }}</p>
         </RouterLink>
       </div>
     </section>
 
-    <!-- 02 · 档案精选：不依赖运营配置也始终有真实内容 -->
+    <!-- 03 · 档案精选：跨门类不重复代表作 -->
     <section class="wrap section featured" aria-labelledby="featured-title">
       <header class="sec-head">
         <div class="sec-heading">
-          <p class="sec-eyebrow">02 <span>/</span> 档案</p>
+          <p class="sec-eyebrow">03 <span>/</span> 档案</p>
           <h2 id="featured-title" class="sec-title">非遗档案精选</h2>
         </div>
         <RouterLink to="/archives" class="sec-link">查看全部档案 →</RouterLink>
@@ -375,6 +549,7 @@ onMounted(() => {
           <figure class="feature-lead-media">
             <img
               v-if="archives[0].coverUrl && !brokenImages.has(`archive-${archives[0].id}`)"
+              :class="{ 'is-cutout': isCutoutCover(archives[0].coverUrl) }"
               :src="fileThumb(archives[0].coverUrl, 900)"
               :alt="archives[0].name"
               loading="lazy"
@@ -405,6 +580,7 @@ onMounted(() => {
             <figure class="feature-row-media">
               <img
                 v-if="item.coverUrl && !brokenImages.has(`archive-${item.id}`)"
+                :class="{ 'is-cutout': isCutoutCover(item.coverUrl) }"
                 :src="fileThumb(item.coverUrl, 480)"
                 :alt="item.name"
                 loading="lazy"
@@ -426,7 +602,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- 03 · 传承人 -->
+    <!-- 04 · 传承人 -->
     <section
       v-if="highlightsLoading || masters.length > 0"
       class="wrap section masters"
@@ -434,7 +610,7 @@ onMounted(() => {
     >
       <header class="sec-head">
         <div class="sec-heading">
-          <p class="sec-eyebrow">03 <span>/</span> 传承人</p>
+          <p class="sec-eyebrow">04 <span>/</span> 传承人</p>
           <h2 id="masters-title" class="sec-title">手艺背后的人</h2>
         </div>
         <span class="sec-note">经平台审核认证</span>
@@ -486,7 +662,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- 04 · 课程 -->
+    <!-- 05 · 课程 -->
     <section
       v-if="highlightsLoading || courses.length > 0"
       class="wrap section courses"
@@ -494,7 +670,7 @@ onMounted(() => {
     >
       <header class="sec-head">
         <div class="sec-heading">
-          <p class="sec-eyebrow">04 <span>/</span> 课程</p>
+          <p class="sec-eyebrow">05 <span>/</span> 课程</p>
           <h2 id="courses-title" class="sec-title">跟着工序学一门手艺</h2>
         </div>
         <RouterLink to="/courses" class="sec-link">查看全部课程 →</RouterLink>
@@ -537,7 +713,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- 05 · 社区 -->
+    <!-- 06 · 社区 -->
     <section
       v-if="highlightsLoading || posts.length > 0"
       class="wrap section community"
@@ -545,7 +721,7 @@ onMounted(() => {
     >
       <header class="sec-head">
         <div class="sec-heading">
-          <p class="sec-eyebrow">05 <span>/</span> 社区</p>
+          <p class="sec-eyebrow">06 <span>/</span> 社区</p>
           <h2 id="community-title" class="sec-title">正在发生的交流</h2>
         </div>
         <RouterLink to="/posts" class="sec-link">进入社区 →</RouterLink>
@@ -585,29 +761,6 @@ onMounted(() => {
             />
           </figure>
         </RouterLink>
-      </div>
-    </section>
-
-    <!-- 06 · AI 工坊能力条 -->
-    <section class="wrap section studio" aria-labelledby="studio-title">
-      <header class="sec-head">
-        <div class="sec-heading">
-          <p class="sec-eyebrow">06 <span>/</span> 工坊</p>
-          <h2 id="studio-title" class="sec-title">AI 工坊的四件事</h2>
-        </div>
-        <RouterLink to="/studio" class="sec-link">进入工坊 →</RouterLink>
-      </header>
-      <div class="studio-band">
-        <div
-          v-for="(item, index) in studioAbilities"
-          :key="item.name"
-          v-reveal="index * 50"
-          class="ability"
-        >
-          <span class="ability-num" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
-          <h3>{{ item.name }}</h3>
-          <p>{{ item.desc }}</p>
-        </div>
       </div>
     </section>
 

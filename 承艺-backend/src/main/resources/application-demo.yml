@@ -5,11 +5,12 @@ jwt:
 
 app:
   ai:
-    # demo 使用匿名免费视觉与媒体 Provider，无需配置任何 AI 密钥。
-    provider: demo-free-vision
-    model: openai
-    # 生纹使用 Pollinations，语音使用本机 Edge TTS。
-    image-model: sana
+    # demo 仅负责自动初始化演示账号；AI 默认走智谱永久免费模型，单 Key 复用（.env 注入 ZHIPU_API_KEY）
+    # 如确实需要切换海外匿名免费通道，可在 .env 中显式设置 AI_PROVIDER=demo-free
+    provider: ${AI_PROVIDER:zhipu}
+    model: ${ZHIPU_MODEL:glm-4.6v-flash}
+    text-model: ${ZHIPU_TEXT_MODEL:glm-4.5-flash}
+    image-model: ${AI_IMAGE_MODEL:cogview-3-flash}
     tts-model: edge-tts
     tts-voice: zh-CN-XiaoxiaoNeural
 

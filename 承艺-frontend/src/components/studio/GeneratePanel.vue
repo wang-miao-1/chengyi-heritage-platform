@@ -81,12 +81,16 @@ onUnmounted(() => { clearReference(); clearImage() })
       <label class="reference">
         <input type="file" hidden accept="image/jpeg,image/png,image/webp" :disabled="busy || submitting" @change="pick" />
         <img v-if="referencePreview" :src="referencePreview" alt="生纹参考图" />
-        <span v-else>＋ 添加参考图（可选）<small>参考图会提交给服务端图像 edits 端点</small></span>
+        <span v-else>＋ 添加参考图（可选）<small>将由智谱免费视觉模型自动提取构图与纹样特征，融合后交由 CogView-3-Flash 生成</small></span>
       </label>
+      <div v-if="reference && !busy && !submitting" class="ref-actions">
+        <span>{{ reference.name }}</span>
+        <button type="button" @click="reference = null; clearReference()">移除参考图</button>
+      </div>
       <button class="cy-btn-solid action" type="button" :disabled="busy || submitting" @click="submit">
         {{ submitting ? '上传参考图中…' : busy ? '真实生成中…' : '开始 AI 生纹' }}
       </button>
-      <p class="hint">生成图会持久化到服务端文件资源；未配置图像 Provider 时任务会明确失败。</p>
+      <p class="hint">默认使用智谱永久免费模型 CogView-3-Flash（复用 .env 中的 ZHIPU_API_KEY），生成图会持久化到服务端文件资源。</p>
     </section>
     <section class="output">
       <TaskStatus :show="busy" :status="task?.status" :error="error" :retryable="task?.retryable" @retry="retry" />
@@ -109,6 +113,8 @@ textarea { padding: 12px; border: 1px solid var(--line); resize: vertical; line-
 .reference { min-height: 90px; display: grid; place-items: center; border: 1px dashed var(--line); cursor: pointer; color: var(--dai); text-align: center; overflow: hidden; }
 .reference img { max-width: 100%; max-height: 180px; }
 .reference small { display: block; padding: 5px; color: var(--dai-soft); }
+.ref-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; font-size: 12px; color: var(--ink-3); }
+.ref-actions button { border: none; background: transparent; color: var(--cinnabar); cursor: pointer; }
 .action, .download { width: 100%; min-height: 42px; margin-top: 16px; border: 0; display: grid; place-items: center; box-sizing: border-box; }
 .hint, .meta { color: var(--dai-soft); font-size: 12px; line-height: 1.8; }
 .result-success { animation: result-in .26s ease-out; }

@@ -587,18 +587,19 @@ watch(() => route.params.id, () => void load(), { immediate: true })
 }
 .reward-dialog {
   width: min(420px, 100%);
-  background: var(--paper);
-  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  border-radius: var(--radius-xs);
   padding: 24px;
-  box-shadow: 0 20px 60px rgba(38, 34, 28, 0.2);
+  box-shadow: var(--shadow-lift);
 }
-.reward-dialog h3 { margin: 0 0 8px; font-size: 18px; }
+.reward-dialog h3 { margin: 0 0 8px; font-family: var(--serif); font-size: 19px; }
 .reward-hint { margin: 0 0 16px; font-size: 13px; color: var(--dai-soft); }
 .reward-amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
 .reward-amounts button {
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: var(--paper);
   font-size: 15px;
   font-weight: 600;
@@ -607,14 +608,14 @@ watch(() => route.params.id, () => void load(), { immediate: true })
 }
 .reward-amounts button.active {
   border-color: var(--cinnabar);
-  background: rgba(196, 78, 58, 0.06);
+  background: var(--cinnabar-tint);
   color: var(--cinnabar);
 }
 .reward-dialog textarea {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   font-family: inherit;
   font-size: 14px;
   resize: vertical;

@@ -119,7 +119,12 @@ public class AuthService {
             user.setNickname(nickname);
         }
         if (request.avatarUrl() != null) {
-            user.setAvatarUrl(request.avatarUrl().trim());
+            String avatar = request.avatarUrl().trim();
+            if (!avatar.isEmpty() && (avatar.startsWith("//")
+                    || !(avatar.startsWith("https://") || avatar.startsWith("http://") || avatar.startsWith("/")))) {
+                throw new BizException(400, "头像地址仅支持 HTTP(S) 或站内路径");
+            }
+            user.setAvatarUrl(avatar);
         }
         user.setUpdatedAt(LocalDateTime.now());
         userMapper.updateById(user);

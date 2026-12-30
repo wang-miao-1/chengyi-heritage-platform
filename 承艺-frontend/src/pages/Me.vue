@@ -25,11 +25,13 @@ import { cancelBooking, fetchMyBookings, type Booking } from '@/api/booking'
 import { fileThumb } from '@/utils/image'
 import { useDialog } from '@/composables/useDialog'
 import { confirmDialog } from '@/composables/useConfirm'
+import { useToast } from '@/composables/useToast'
 import PageHero from '@/components/PageHero.vue'
 import AppealDialog from '@/components/AppealDialog.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
+const { toast } = useToast()
 type Tab = 'learning' | 'works' | 'posts' | 'bookings' | 'interactions' | 'tasks'
 type ModuleKey = Tab
 type InteractionView = 'combined' | 'folders'
@@ -264,7 +266,7 @@ async function confirmDeactivate() {
     showDeactivateConfirm.value = false
     void router.push('/')
   } catch (error) {
-    window.alert(errorText(error))
+    toast(errorText(error), 'error')
   } finally {
     deactivateLoading.value = false
   }
@@ -839,10 +841,12 @@ onMounted(() => { void load() })
   display: inline-block;
   margin-top: 6px;
   padding: 2px 10px;
-  border-radius: 10px;
-  background: rgba(248, 243, 231, 0.12);
-  color: var(--gold, #d4a63a);
+  border: 1px solid rgba(183, 137, 69, 0.4);
+  border-radius: var(--radius-xs);
+  background: rgba(248, 243, 231, 0.08);
+  color: var(--gold);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
+  letter-spacing: 0.06em;
 }
 </style>

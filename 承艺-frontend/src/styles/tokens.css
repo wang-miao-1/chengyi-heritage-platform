@@ -14,9 +14,17 @@
   --cinnabar: #a64b3c;
   --cinnabar-deep: #8b3b2e;
   --cinnabar-soft: #c98374;
+  --cinnabar-tint: rgba(166, 75, 60, 0.08);
+  --cinnabar-tint-strong: rgba(166, 75, 60, 0.15);
+  --jade: #3c6e57;
+  --jade-tint: rgba(60, 110, 87, 0.1);
+  --dai-tint: rgba(63, 85, 96, 0.09);
   --gold: #b78945;
+  --gold-tint: rgba(183, 137, 69, 0.12);
   --line: #ddd4c4;
   --line-soft: #e9e1d3;
+  --border-strong: #cfc4b0;
+  --surface-elevated: #fffdf9;
   --ink-deep: #12110d;
   --charcoal: #1d1a15;
   --cream: #f8f3e7;
@@ -61,6 +69,7 @@
 
   /* 动效 */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --dur-fast: 120ms;
   --dur: 180ms;
   --dur-slow: 320ms;

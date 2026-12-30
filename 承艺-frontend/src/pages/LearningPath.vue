@@ -17,6 +17,7 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import LearningPathTree from '@/components/learning/LearningPathTree.vue'
 import PageHero from '@/components/PageHero.vue'
+import CySkeleton from '@/components/ui/CySkeleton.vue'
 import { confirmDialog } from '@/composables/useConfirm'
 
 const auth = useAuthStore()
@@ -162,7 +163,7 @@ onMounted(async () => {
             <LearningPathTree v-if="detail.nodes.length" :nodes="detail.nodes" />
             <p v-else class="muted">路径尚未配置节点。</p>
           </template>
-          <p v-else-if="loading" class="muted">加载中…</p><p v-else class="muted">选择一条学习路径。</p>
+          <CySkeleton v-else-if="loading" variant="detail" /><p v-else class="muted">选择一条学习路径。</p>
         </main>
       </div>
 

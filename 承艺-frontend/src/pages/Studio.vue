@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchArchives, type Archive } from '@/api/archive'
 import { createWork, uploadFile } from '@/api/work'
@@ -15,12 +15,31 @@ import WorkComparisonPanel from '@/components/studio/WorkComparisonPanel.vue'
 import PageHero from '@/components/PageHero.vue'
 import { aiErrorMessage, useAiTask } from '@/components/studio/useAiTask'
 import { useAuthStore } from '@/stores/auth'
+import { useToast } from '@/composables/useToast'
 
 type Tab = 'recognize' | 'breakdown' | 'review' | 'compare' | 'generate' | 'history'
+const VALID_TABS: Tab[] = ['recognize', 'breakdown', 'review', 'compare', 'generate', 'history']
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-const activeTab = ref<Tab>('review')
+const { toast } = useToast()
+const initialTab = VALID_TABS.includes(route.query.tab as Tab) ? (route.query.tab as Tab) : 'review'
+const activeTab = ref<Tab>(initialTab)
+const dragging = ref(false)
+
+function selectTab(next: Tab) {
+  activeTab.value = next
+  void router.replace({ query: { ...route.query, tab: next } })
+}
+
+watch(
+  () => route.query.tab,
+  (val) => {
+    if (VALID_TABS.includes(val as Tab) && val !== activeTab.value) {
+      activeTab.value = val as Tab
+    }
+  },
+)
 
 function goLogin() {
   void router.push({ name: 'login', query: { redirect: route.fullPath } })
@@ -71,6 +90,7 @@ const dimensions = [
 ] as const
 
 onMounted(async () => {
+  window.addEventListener('paste', onPaste)
   void loadQuota()
   try {
     archives.value = (await fetchArchives({ page: 1, size: 50 })).records
@@ -84,20 +104,52 @@ onMounted(async () => {
     errorMsg.value = aiErrorMessage(cause)
   }
 })
-onUnmounted(() => { if (preview.value) URL.revokeObjectURL(preview.value) })
+onUnmounted(() => {
+  window.removeEventListener('paste', onPaste)
+  if (preview.value) URL.revokeObjectURL(preview.value)
+})
 
-function pickFile(event: Event) {
-  const chosen = (event.target as HTMLInputElement).files?.[0]
-  if (!chosen) return
+function applyChosenFile(chosen: File) {
   if (!/^image\/(jpeg|png|webp)$/.test(chosen.type) || chosen.size > 10 * 1024 * 1024) {
-    errorMsg.value = '仅支持 10MB 内的 JPG / PNG / WebP 图片'
+    const msg = '仅支持 10MB 内的 JPG / PNG / WebP 图片'
+    errorMsg.value = msg
+    toast(msg, 'error')
     return
   }
   if (preview.value) URL.revokeObjectURL(preview.value)
   file.value = chosen
   preview.value = URL.createObjectURL(chosen)
-  if (!title.value) title.value = chosen.name.replace(/\.[^.]+$/, '')
+  if (!title.value) title.value = chosen.name.replace(/\.[^.]+$/, '') || '练习作品'
   errorMsg.value = ''
+}
+
+function pickFile(event: Event) {
+  const chosen = (event.target as HTMLInputElement).files?.[0]
+  if (chosen) applyChosenFile(chosen)
+}
+
+function onDrop(event: DragEvent) {
+  dragging.value = false
+  if (busy.value) return
+  const chosen = event.dataTransfer?.files?.[0]
+  if (chosen) applyChosenFile(chosen)
+}
+
+function onPaste(event: ClipboardEvent) {
+  if (activeTab.value !== 'review' || busy.value || !auth.isLoggedIn) return
+  const items = Array.from(event.clipboardData?.items ?? [])
+  const imageItem = items.find((item) => item.type.startsWith('image/'))
+  const pasted = imageItem?.getAsFile()
+  if (pasted) {
+    applyChosenFile(pasted)
+    toast('已从剪贴板导入图片', 'success')
+  }
+}
+
+function clearFile() {
+  if (preview.value) URL.revokeObjectURL(preview.value)
+  file.value = null
+  preview.value = ''
 }
 
 async function start() {
@@ -157,7 +209,7 @@ function resetReview() {
           :key="tab.key"
           type="button"
           :class="{ active: activeTab === tab.key }"
-          @click="activeTab = tab.key"
+          @click="selectTab(tab.key)"
         >
           <span class="tab-no">{{ String(index + 1).padStart(2, '0') }}</span>
           <strong>{{ tab.label }}</strong>
@@ -178,11 +230,25 @@ function resetReview() {
             <p v-if="courseId" class="tip">本次点评会关联课程章节，作品可在课程练习记录中回看。</p>
             <ArchiveSelect v-model="archiveId" :archives="archives" :disabled="busy" />
             <h2>2. 上传练习作品</h2>
-            <label class="drop">
+            <label
+              class="drop"
+              :class="{ dragging, 'has-preview': Boolean(preview) }"
+              @dragover.prevent="dragging = !busy"
+              @dragleave.prevent="dragging = false"
+              @drop.prevent="onDrop"
+            >
               <input type="file" accept="image/jpeg,image/png,image/webp" hidden :disabled="busy" @change="pickFile" />
               <img v-if="preview" :src="preview" alt="练习作品预览" />
-              <span v-else class="upload-hint">＋<small>JPG / PNG / WebP，≤10MB</small></span>
+              <span v-else class="upload-hint">
+                <span class="upload-plus" aria-hidden="true">＋</span>
+                <strong>点击选择、拖拽至此，或 Ctrl/⌘+V 粘贴图片</strong>
+                <small>支持 JPG / PNG / WebP，单张不超过 10MB</small>
+              </span>
             </label>
+            <div v-if="preview && !busy" class="file-actions">
+              <span class="file-name">{{ file?.name || '已选择图片' }}</span>
+              <button type="button" class="clear-file" @click="clearFile">移除重选</button>
+            </div>
             <h2>3. 作品标题</h2>
             <input v-model="title" class="input" maxlength="100" placeholder="例如：百蝶团花" :disabled="busy" />
             <button class="cy-btn-solid submit" type="button" :disabled="busy" @click="start">
@@ -420,13 +486,26 @@ function resetReview() {
 
 .drop {
   display: grid;
-  min-height: 210px;
+  min-height: 220px;
   place-items: center;
   overflow: hidden;
-  border: 1px solid var(--hair);
-  border-radius: 2px;
-  background: transparent;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: rgba(252, 250, 245, 0.72);
   cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.drop:hover,
+.drop.dragging {
+  border-color: var(--cinnabar);
+  background: var(--cinnabar-tint);
+}
+
+.drop.has-preview {
+  border-style: solid;
+  border-color: var(--line);
+  background: var(--bg);
 }
 
 .drop img {
@@ -436,17 +515,54 @@ function resetReview() {
 }
 
 .upload-hint {
-  color: var(--cinnabar);
-  font-size: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px;
   text-align: center;
 }
 
+.upload-plus {
+  color: var(--cinnabar);
+  font-size: 28px;
+  line-height: 1;
+}
+
+.upload-hint strong {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .upload-hint small {
-  display: block;
-  margin-top: 6px;
   color: var(--ink-3);
   font-size: 12px;
   letter-spacing: 0.04em;
+}
+
+.file-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.file-name {
+  overflow: hidden;
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clear-file {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--cinnabar);
+  cursor: pointer;
 }
 
 .cy-btn-solid.submit {

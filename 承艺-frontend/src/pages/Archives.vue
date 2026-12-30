@@ -9,9 +9,11 @@ import { fetchInteractionStatus, toggleFavorite } from '@/api/interaction'
 import { fileThumb } from '@/utils/image'
 import { scrollToList } from '@/utils/scroll'
 import PageHero from '@/components/PageHero.vue'
+import { useToast } from '@/composables/useToast'
 
 const auth = useAuthStore()
 const router = useRouter()
+const { toast } = useToast()
 const PAGE_SIZE = 12
 
 const loading = ref(true)
@@ -145,6 +147,10 @@ function markBroken(id: number) {
   brokenCovers.value = new Set(brokenCovers.value).add(id)
 }
 
+function isCutoutCover(url?: string | null) {
+  return Boolean(url && !url.includes('/works/'))
+}
+
 function ensureLogin() {
   if (auth.isLoggedIn) return true
   void router.push({ name: 'login', query: { redirect: router.currentRoute.value.fullPath } })
@@ -161,7 +167,7 @@ async function handleFavorite(item: Archive) {
     favedMap.value = { ...favedMap.value, [item.id]: result.favorited }
   } catch (cause) {
     favedMap.value = { ...favedMap.value, [item.id]: previous }
-    window.alert(axios.isAxiosError(cause) ? cause.response?.data?.message ?? '收藏操作失败' : '收藏操作失败')
+    toast(axios.isAxiosError(cause) ? cause.response?.data?.message ?? '收藏操作失败' : '收藏操作失败', 'error')
   } finally {
     favoritePending.value = { ...favoritePending.value, [item.id]: false }
   }
@@ -260,6 +266,7 @@ onMounted(() => {
               <div class="cover">
                 <img
                   v-if="item.coverUrl && !brokenCovers.has(item.id)"
+                  :class="{ 'is-cutout': isCutoutCover(item.coverUrl) }"
                   :src="fileThumb(item.coverUrl, 640)"
                   :alt="item.name"
                   loading="lazy"
@@ -342,13 +349,8 @@ onMounted(() => {
 }
 
 .field select {
-  appearance: none;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--ink-3) 50%),
-    linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
-  background-position: calc(100% - 11px) 52%, calc(100% - 6px) 52%;
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
+  padding-right: 6px;
+  cursor: pointer;
 }
 
 .field input::placeholder {
@@ -450,8 +452,9 @@ onMounted(() => {
 .cover {
   aspect-ratio: 4 / 3;
   overflow: hidden;
+  border: 1px solid var(--line-soft);
   border-radius: 2px;
-  background: var(--bg-deep);
+  background: #f3eee4;
 }
 
 .cover img {
@@ -460,6 +463,10 @@ onMounted(() => {
   height: 100%;
   object-fit: cover;
   transition: transform 220ms var(--ease-out);
+}
+
+.cover img.is-cutout {
+  mix-blend-mode: multiply;
 }
 
 .card:hover .cover img {

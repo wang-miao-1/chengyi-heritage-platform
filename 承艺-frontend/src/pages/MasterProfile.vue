@@ -278,7 +278,7 @@ onMounted(load)
 }
 .follow-btn, .pm-btn {
   padding: 7px 18px;
-  border-radius: 18px;
+  border-radius: var(--radius-xs);
   font-size: 13px;
   cursor: pointer;
   transition: all var(--dur) ease;

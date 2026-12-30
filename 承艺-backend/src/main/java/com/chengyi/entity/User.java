@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -22,6 +23,7 @@ public class User {
 
     private String phone;
 
+    @JsonIgnore
     private String password;
 
     /** 0 / 1 —— V7 migration 是 TINYINT */
@@ -46,6 +48,7 @@ public class User {
     private Integer level;
 
     /** 令牌版本，仅允许安全事件通过原子 SQL 递增，避免普通资料更新覆盖 */
+    @JsonIgnore
     @TableField(updateStrategy = FieldStrategy.NEVER)
     private Long tokenVersion;
 

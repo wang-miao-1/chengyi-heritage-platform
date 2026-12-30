@@ -3,6 +3,7 @@ package com.chengyi.ai;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -19,10 +20,11 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.concurrent.TimeUnit;
 
-/** 本地 demo 使用的真实免费媒体服务，不返回预制图片或音频。 */
+/** 本地 demo 可选的海外免密钥媒体服务：仅当显式设置 AI_PROVIDER=demo-free 时启用，不劫持智谱配置。 */
 @Primary
 @Component
 @Profile("demo")
+@ConditionalOnProperty(prefix = "app.ai", name = "provider", havingValue = "demo-free")
 public class DemoFreeMediaProvider implements AiMediaProvider {
 
     private static final int MAX_ARTIFACT_BYTES = 25 * 1024 * 1024;
@@ -217,11 +219,14 @@ public class DemoFreeMediaProvider implements AiMediaProvider {
         Path output = null;
         try {
             output = Files.createTempFile("chengyi-tts-", ".mp3");
-            String selectedVoice = voice != null && voice.startsWith("zh-CN-")
+            String selectedVoice = voice != null && voice.matches("^zh-CN-[A-Za-z0-9-]+$")
                     ? voice : "zh-CN-XiaoxiaoNeural";
-            String python = System.getenv().getOrDefault("AI_DEMO_PYTHON", "python");
+            String python = System.getProperty("AI_DEMO_PYTHON");
+            if (python == null || python.isBlank()) {
+                python = System.getenv().getOrDefault("AI_DEMO_PYTHON", "python");
+            }
             Process process = new ProcessBuilder(python, "-m", "edge_tts", "--voice", selectedVoice,
-                    "--text", text, "--write-media", output.toString())
+                    "--text=" + text, "--write-media", output.toString())
                     .redirectErrorStream(true).start();
             boolean finished = process.waitFor(properties.getReadTimeoutSeconds(), TimeUnit.SECONDS);
             if (!finished) {
@@ -327,6 +332,7 @@ public class DemoFreeMediaProvider implements AiMediaProvider {
 
     private Artifact download(URI uri, String operation) {
         try {
+            ExternalUrlGuard.validate(uri);
             HttpRequest request = HttpRequest.newBuilder(uri)
                     .timeout(Duration.ofSeconds(properties.getReadTimeoutSeconds())).GET().build();
             HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());

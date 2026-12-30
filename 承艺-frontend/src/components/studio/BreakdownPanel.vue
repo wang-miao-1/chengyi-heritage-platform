@@ -8,8 +8,10 @@ import type { Archive } from '@/api/archive'
 import ArchiveSelect from './ArchiveSelect.vue'
 import TaskStatus from './TaskStatus.vue'
 import { aiErrorMessage, useAiTask } from './useAiTask'
+import { useToast } from '@/composables/useToast'
 
 defineProps<{ archives: Archive[] }>()
+const { toast } = useToast()
 const file = ref<File | null>(null)
 const archiveId = ref<number | null>(null)
 const submitting = ref(false)
@@ -17,6 +19,9 @@ const ttsSubmitting = ref(false)
 const narration = ref('')
 const frameUrls = ref<Record<number, string>>({})
 const audioUrl = ref('')
+const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window
+const speaking = ref(false)
+const speechRate = ref(1)
 const { task, error, busy, start, retry, reset } = useAiTask<BreakdownResult>()
 const tts = useAiTask<TtsResult>()
 
@@ -90,6 +95,40 @@ async function synthesize() {
   }
 }
 
+function stopSpeech() {
+  if (speechSupported) window.speechSynthesis.cancel()
+  speaking.value = false
+}
+
+function toggleBrowserSpeech() {
+  if (!speechSupported) {
+    toast('当前浏览器不支持原生语音朗读', 'info')
+    return
+  }
+  if (speaking.value) {
+    stopSpeech()
+    return
+  }
+  const text = narration.value.trim()
+  if (!text) {
+    toast('讲解文案不能为空', 'error')
+    return
+  }
+  window.speechSynthesis.cancel()
+  const utterance = new SpeechSynthesisUtterance(text)
+  utterance.lang = 'zh-CN'
+  utterance.rate = speechRate.value
+  const zhVoice = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('zh'))
+  if (zhVoice) utterance.voice = zhVoice
+  utterance.onend = () => { speaking.value = false }
+  utterance.onerror = () => {
+    speaking.value = false
+    toast('语音朗读被中断或当前设备缺少中文语音包', 'info')
+  }
+  speaking.value = true
+  window.speechSynthesis.speak(utterance)
+}
+
 function clearFrames() {
   Object.values(frameUrls.value).forEach((url) => { if (url) URL.revokeObjectURL(url) })
   frameUrls.value = {}
@@ -98,7 +137,7 @@ function clearAudio() {
   if (audioUrl.value) URL.revokeObjectURL(audioUrl.value)
   audioUrl.value = ''
 }
-onUnmounted(() => { clearFrames(); clearAudio() })
+onUnmounted(() => { stopSpeech(); clearFrames(); clearAudio() })
 </script>
 
 <template>
@@ -132,12 +171,36 @@ onUnmounted(() => { clearFrames(); clearAudio() })
       <ol class="steps">
         <li v-for="step in task.result.steps" :key="step.seq"><strong>{{ step.title }}</strong><p>{{ step.content }}</p></li>
       </ol>
-      <label class="field">TTS 讲解文案（可编辑）
+      <label class="field">语音讲解文案（可编辑）
         <textarea v-model="narration" rows="5" maxlength="5000" />
       </label>
-      <button class="cy-btn-solid action" type="button" :disabled="ttsSubmitting || tts.busy.value" @click="synthesize">
-        {{ ttsSubmitting ? '正在创建语音任务…' : tts.busy.value ? '正在合成真实音频…' : '生成 TTS 讲解' }}
-      </button>
+      <div class="speech-toolbar">
+        <button
+          v-if="speechSupported"
+          class="cy-btn-cinnabar speech-btn"
+          type="button"
+          @click="toggleBrowserSpeech"
+        >
+          {{ speaking ? '停止朗读' : '免费语音朗读（浏览器原生）' }}
+        </button>
+        <label v-if="speechSupported" class="rate-select">
+          <span>语速</span>
+          <select v-model.number="speechRate">
+            <option :value="0.85">0.85x</option>
+            <option :value="1">1.0x</option>
+            <option :value="1.2">1.2x</option>
+          </select>
+        </label>
+        <button
+          class="cy-btn action-secondary"
+          type="button"
+          :disabled="ttsSubmitting || tts.busy.value"
+          @click="synthesize"
+        >
+          {{ ttsSubmitting ? '创建任务中…' : tts.busy.value ? '合成音频中…' : '服务端合成 MP3（可选）' }}
+        </button>
+      </div>
+      <p class="speech-hint">智谱暂无永久免费云端 TTS API，推荐直接使用「免费语音朗读」（0 费用、无需安装额外软件）。服务端合成 MP3 需在 .env 配置 AI_TTS_API_KEY。</p>
       <TaskStatus :show="ttsSubmitting || tts.busy.value" :status="tts.task.value?.status" :error="tts.error.value" :retryable="tts.task.value?.retryable" @retry="tts.retry" />
       <div v-if="audioUrl" class="audio-result">
         <audio :src="audioUrl" controls preload="metadata" />
@@ -166,6 +229,12 @@ onUnmounted(() => { clearFrames(); clearAudio() })
 .steps { padding-left: 22px; }
 .steps li { margin-bottom: 12px; padding-left: 5px; }
 textarea { padding: 10px; border: 1px solid var(--line); resize: vertical; line-height: 1.7; }
+.speech-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.speech-btn { height: 40px; }
+.rate-select { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: 12px; }
+.rate-select select { height: 40px; padding: 0 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 13px; }
+.action-secondary { min-height: 40px; padding: 0 16px; }
+.speech-hint { margin: 8px 0 0; color: var(--ink-3); font-size: 12px; line-height: 1.6; }
 .audio-result { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
 audio { max-width: 100%; }
 @keyframes shimmer { to { background-position: -200% 0; } }

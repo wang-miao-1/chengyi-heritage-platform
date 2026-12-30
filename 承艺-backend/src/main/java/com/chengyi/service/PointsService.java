@@ -68,23 +68,29 @@ public class PointsService {
         if (reasonText.isEmpty() || reasonText.length() > 200) {
             throw new BizException(400, "积分原因须为 1~200 字");
         }
-        User user = userMapper.selectById(userId);
+        User user = userMapper.lockById(userId);
         if (user == null) {
             throw new BizException(404, "用户不存在");
         }
 
-        // 扣减时校验余额
+        // 原子更新积分：扣减时通过行锁 + 条件更新双重约束，杜绝并发扣成负分
         if (points < 0) {
             int current = user.getPoints() == null ? 0 : user.getPoints();
             if (current + points < 0) {
                 throw new BizException(400, "积分不足");
             }
+            int updated = userMapper.update(null, Wrappers.<User>lambdaUpdate()
+                    .eq(User::getId, userId)
+                    .ge(User::getPoints, -points)
+                    .setSql("points = points + " + points));
+            if (updated != 1) {
+                throw new BizException(400, "积分不足");
+            }
+        } else {
+            userMapper.update(null, Wrappers.<User>lambdaUpdate()
+                    .eq(User::getId, userId)
+                    .setSql("points = points + " + points));
         }
-
-        // 原子更新积分
-        userMapper.update(null, Wrappers.<User>lambdaUpdate()
-                .eq(User::getId, userId)
-                .setSql("points = points + " + points));
 
         UserPointLog log = new UserPointLog();
         log.setUserId(userId);
